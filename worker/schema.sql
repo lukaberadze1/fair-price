@@ -141,3 +141,14 @@ CREATE TABLE IF NOT EXISTS bonds (
   id TEXT PRIMARY KEY, account TEXT NOT NULL, coins REAL NOT NULL, opened_at INTEGER NOT NULL, matures_at INTEGER NOT NULL, paid INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS prices (post TEXT NOT NULL, at INTEGER NOT NULL, price REAL NOT NULL, PRIMARY KEY (post, at));
+
+-- AI tool use per day. who = player id, "ip:<salted hash>" for a network, or "*" for the whole game.
+-- kind = text | image | strike (a request the content filter stopped).
+CREATE TABLE IF NOT EXISTS ai_usage (
+  day     INTEGER NOT NULL,
+  who     TEXT NOT NULL,
+  kind    TEXT NOT NULL,
+  n       INTEGER NOT NULL DEFAULT 0,
+  neurons INTEGER NOT NULL DEFAULT 0,   -- estimated Workers AI neurons (0 for Claude/Gemini)
+  PRIMARY KEY (day, who, kind)
+);

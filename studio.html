@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fair Price · AI Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;500;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* Stand-alone page for trying the AI tools before the post composer exists. The composer
+   will mount the same module (ai-studio.js). */
+body{margin:0;min-height:100vh;background:#2343D9 radial-gradient(circle,rgba(0,0,0,.28) 2.5px,transparent 3px) 0 0/24px 24px;color:#fff;font:16px/1.5 Archivo,system-ui,sans-serif}
+body.adult{background-color:#0B0B0D;background-image:radial-gradient(circle,rgba(255,45,61,.16) 2.5px,transparent 3px)}
+.wrap{max-width:1100px;margin:0 auto;padding:20px max(4vw,16px) 60px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+h1{font:32px/1 "Archivo Black",sans-serif;margin:0}
+h1 span{background:#FFD21F;color:#141414;padding:0 8px;border-radius:6px;display:inline-block;transform:rotate(-3deg)}
+body.adult h1 span{background:#FF2D3D;color:#fff}
+.toggle{display:flex;gap:8px;align-items:center;font-weight:700}
+.toggle input{width:22px;height:22px}
+.post{margin-top:24px;background:rgba(0,0,0,.2);border-radius:18px;padding:16px}
+.post h2{font:22px "Archivo Black",sans-serif;margin:0 0 8px}
+.post .items{display:flex;gap:10px;overflow-x:auto}
+.post img{height:180px;border-radius:10px}
+.post p{margin:4px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <h1>Fair Price <span>AI Studio</span></h1>
+    <label class="toggle"><input type="checkbox" id="adult"> 18+ board</label>
+  </div>
+  <div id="studio"></div>
+  <div class="post"><h2>Your post</h2><div id="text"><p>Nothing yet. Press "Use" on anything above.</p></div><div class="items" id="items"></div></div>
+</div>
+<script type="module">
+import { mountStudio } from "./ai-studio.js";
+const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || location.protocol === "file:";
+const API = new URLSearchParams(location.search).get("api") || (LOCAL ? "http://localhost:8787" : "https://fair-price-api.REPLACE-ME.workers.dev");
+const KEY = "fair-price-player";
+// The game stores values as JSON, so the id is saved with quotes.
+const read = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } };
+let player = read();
+if (!player) {
+  try {
+    const r = await fetch(API + "/api/player", {method: "POST", headers: {"content-type": "application/json"}, body: "{}"});
+    player = (await r.json()).player; if (player) localStorage.setItem(KEY, JSON.stringify(player));
+  } catch {}
+}
+const items = document.getElementById("items"), text = document.getElementById("text");
+const studio = mountStudio(document.getElementById("studio"), {
+  api: API,
+  player: () => player,
+  adult: false,
+  onUse(it) { const i = new Image(); i.src = it.src; i.alt = it.title || "Picture"; items.append(i); },
+  onPitch(p) { text.innerHTML = ""; for (const [k, v] of Object.entries(p)) { const e = document.createElement("p"); e.innerHTML = `<b>${k}:</b> `; e.append(v); text.append(e); } },
+});
+document.getElementById("adult").onchange = e => { document.body.classList.toggle("adult", e.target.checked); studio.setAdult(e.target.checked); };
+</script>
+</body>
+</html>

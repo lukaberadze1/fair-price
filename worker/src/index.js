@@ -16,12 +16,15 @@
    GET /api/admin/queue · POST /api/admin/:kind/:id · GET /api/users/:name
    GET /api/market/{portfolio,leaders} · POST /api/market/{buy,fade,sell,index,bond}
    Every 15 minutes the cron trigger moves prices (market.tick).
+   /api/ai/*              AI pitch, slide, picture and app-mockup tools (src/ai/index.js)
 */
 import * as daily from "./daily.js";
 import * as acc from "./accounts.js";
 import * as board from "./board.js";
 import * as market from "./market.js";
-import { HttpError, json, limit } from "./util.js";
+import { HttpError, json, limit, body } from "./util.js";
+import { dayNum } from "./game.js";
+import { aiRoute } from "./ai/index.js";
 
 export default {
   async fetch(req, env) {
@@ -81,6 +84,10 @@ async function route(req, env) {
   if (path === "/api/admin/queue" && m === "GET") return board.adminQueue(req, env);
   if ((x = path.match(/^\/api\/admin\/(\w{1,20})\/([\w-]{1,40})$/)) && m === "POST") return board.adminAction(req, env, x[1], x[2]);
   if ((x = path.match(/^\/api\/users\/([a-z0-9_]{3,20})$/)) && m === "GET") return board.user(req, env, x[1]);
+  if (path.startsWith("/api/ai/")) {
+    const r = await aiRoute(req, env, path, {player: daily.player, json, HttpError, readBody: body, dayNum, account: acc.account});
+    if (r) return r;
+  }
   throw new HttpError(404, "Not found");
 }
 
