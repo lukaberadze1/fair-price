@@ -1,7 +1,7 @@
-/* Catalog batch 2: 36 new products, written 2026-12-05. Same rules as products-batch1.js.
+/* Catalog batch 3 (written as batch 2, renumbered because batch 2 went to the Mac deploy): 36 new products, written 2026-12-05. Same rules as products-batch1.js.
    Prices are the price shown on the store page without discount codes (1 USD = 160.7 JPY).
    "Sold out" notes mean: re-check the price and stock before the product's day. */
-export const BATCH2 = [
+export const BATCH3 = [
   /* ---------------- real, everyday ---------------- */
   {id:"heatpillow", real:true, name:"Heated Body Pillow", desc:"A 160 cm body pillow with a built-in heater that keeps it at body warmth. Slip on any standard pillow cover. Three heat settings and a 4-hour timer.", price:50.00, orig:"¥7,980", store:"Thanko (Japan)", link:"https://www.thanko.jp/view/item/000000004912", base:60, fool:.45, pic:["1fac2","1f525"], checked:"2026-12-05"},
   {id:"salmonpie", real:true, name:"Salmon Pie Maker", desc:"A countertop appliance that bakes two salmon pies at a time from frozen puff pastry in 20 to 30 minutes. Comes with a 16 cm pastry cutter.", price:47.00, orig:"¥7,480", store:"Thanko (Japan)", link:"https://www.thanko.jp/view/item/000000004911", base:40, fool:.35, pic:["1f967","1f41f"], checked:"2026-12-05"},
