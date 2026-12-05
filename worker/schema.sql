@@ -18,12 +18,12 @@ CREATE TABLE IF NOT EXISTS plays (
   idx         INTEGER NOT NULL,     -- 0..4, the product's place in the day; 4 is the Big Ticket
   call        INTEGER NOT NULL,     -- 1 = said real, 0 = said fake
   sure        INTEGER NOT NULL,     -- 1 = Sure, 0 = Maybe
-  started_at  INTEGER NOT NULL,     -- when the call was made; the price timer starts here
+  started_at  INTEGER NOT NULL,     -- when the product was shown; the price timer starts here
   guess       REAL,                 -- NULL = no price (time ran out)
   target      REAL,                 -- the price this answer was scored against
   pts_call    INTEGER,
   pts_price   INTEGER,
-  answered_at INTEGER,              -- NULL until the price is in
+  answered_at INTEGER,              -- NULL until the real/fake call is in (the price comes first; pts_price set = priced)
   valid       INTEGER NOT NULL DEFAULT 0,  -- 1 = counts towards the crowd (not too fast, not absurd)
   PRIMARY KEY (player, day, idx)
 );

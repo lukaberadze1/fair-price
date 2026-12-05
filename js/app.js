@@ -148,12 +148,12 @@ function intro() {
     <div class="panel">
       <p class="q">How it works</p>
       <ol class="hint" style="padding-left:20px;margin-bottom:22px">
-        <li><b>Real or fake?</b> Then say how sure you are. <b>Sure</b>: +${R.call.sure.right} right, ${R.call.sure.wrong} wrong. <b>Maybe</b>: +${R.call.maybe.right} right, ${R.call.maybe.wrong} wrong.</li>
         <li><b>Name the price</b> in ${R.limit} seconds, up to +${R.maxPrice}. Real products: the real price. Fake ones: what everyone else said.</li>
+        <li><b>Real or fake?</b> Then say how sure you are. <b>Sure</b>: +${R.call.sure.right} right, ${R.call.sure.wrong} wrong. <b>Maybe</b>: +${R.call.maybe.right} right, ${R.call.maybe.wrong} wrong.</li>
         <li><b>One go a day</b>, the same products for everyone. New products at midnight UTC.</li>
       </ol>
       <button class="btn go wide" id="play">Play today's products</button>
-      <p class="keys">Keyboard: <kbd>←</kbd> fake <kbd>→</kbd> real, <kbd>S</kbd> sure <kbd>M</kbd> maybe, <kbd>↑</kbd><kbd>↓</kbd> price, <kbd>Enter</kbd> lock in.</p>
+      <p class="keys">Keyboard: <kbd>↑</kbd><kbd>↓</kbd> price, <kbd>Enter</kbd> lock in, <kbd>←</kbd> fake <kbd>→</kbd> real, <kbd>S</kbd> sure <kbd>M</kbd> maybe.</p>
     </div></div>`;
   $("play").onclick = startToday;
   FP.setKeys(e => { if (e.key === "Enter") { e.preventDefault(); startToday(); } });
@@ -162,26 +162,27 @@ function intro() {
 /* G: the game being played. prods = what can be shown now; reveals[k] = the answer, once product k is answered
    (practice has them all up front). phase: call | conf | price | reveal */
 function startToday() {
-  G = {n: S.day, rules: S.rules, prods: S.products, reveals: [], i: 0, calls: [], sure: [], guesses: [], pts: [], t0: null, practice: false, phase: "call"};
+  G = {n: S.day, rules: S.rules, prods: S.products, reveals: [], i: 0, calls: [], sure: [], guesses: [], pts: [], t0: null, practice: false, phase: "price"};
   const steps = S.steps || [];
   for (const [k, s] of steps.entries()) {
     if (!s) break;
-    G.i = k; G.calls[k] = s.call; G.sure[k] = s.sure;
-    if (s.reveal) { G.reveals[k] = s.reveal; G.guesses[k] = s.guess; G.pts[k] = s.pts; }
-    else G.t0 = s.startedAt;
+    G.i = k;
+    if (s.reveal) { G.calls[k] = s.call; G.sure[k] = s.sure; G.reveals[k] = s.reveal; G.guesses[k] = s.guess; G.pts[k] = s.pts; }
+    else { G.t0 = s.startedAt; if (s.priced) G.guesses[k] = s.guess; }
   }
   const k = G.i, s = steps[k];
-  if (s && s.reveal) { if (k === G.prods.length - 1) ROUTES.today(); else { G.i++; render("call"); } }
+  if (s && s.reveal) { if (k === G.prods.length - 1) ROUTES.today(); else { G.i++; G.t0 = null; render("price"); } }
+  else if (s && s.priced) render("call");
   else if (s && now() - s.startedAt < G.rules.limit * 1000) render("price");
-  else if (s) submit(true);   // the clock kept running while the page was closed
-  else render("call");
+  else if (s) { G.phase = "price"; submit(true); }   // the clock kept running while the page was closed
+  else render("price");
 }
 async function startPractice(n) {
   $("app").innerHTML = `<p class="muted">Loading day #${n}…</p>`;
   let d;
   try { d = await api("/api/day/" + n); } catch (e) { oops(e); return; }
-  G = {n, rules: d.rules, prods: d.reveals, reveals: d.reveals, i: 0, calls: [], sure: [], guesses: [], pts: [], t0: null, practice: true, phase: "call"};
-  render("call");
+  G = {n, rules: d.rules, prods: d.reveals, reveals: d.reveals, i: 0, calls: [], sure: [], guesses: [], pts: [], t0: null, practice: true, phase: "price"};
+  render("price");
 }
 const total = () => G.pts.reduce((a, b) => a + (b ? b.total : 0), 0);
 
@@ -205,10 +206,11 @@ function render(phase) {
   toPanel();
 }
 /* On a narrow screen the tag sits above the controls: bring the controls into view after the call. */
-function toPanel() { if (innerWidth < 860 && G.phase !== "call" && $("panel")) $("panel").scrollIntoView({block: "start", behavior: REDUCED ? "auto" : "smooth"}); }
+function toPanel() { if (innerWidth < 860 && G.phase === "conf" && $("panel")) $("panel").scrollIntoView({block: "start", behavior: REDUCED ? "auto" : "smooth"}); }
 
 function showCall() {
-  $("ctl").innerHTML = `<p class="q">Does this really exist?</p><p class="hint">Swipe the tag, or pick one.</p>
+  const g = G.guesses[G.i];
+  $("ctl").innerHTML = `<p class="q">Does this really exist?</p><p class="hint">${g ? `Your price, ${money(g)}, is locked in. ` : ""}Swipe the tag, or pick one.</p>
     <div class="row"><button class="btn call fake" id="no">← Fake</button><button class="btn call real" id="yes">Real →</button></div>
     <p class="keys"><kbd>←</kbd> or <kbd>F</kbd> fake · <kbd>→</kbd> or <kbd>R</kbd> real</p>`;
   const pick = c => { if (G.phase !== "call") return; G.calls[G.i] = c; sfx.click(); render("conf"); };
@@ -238,7 +240,7 @@ function swipe(el, pick) {
 function showConf() {
   const R = G.rules, c = G.calls[G.i];
   $("ctl").innerHTML = `<p class="q">You said <span style="color:${c ? "var(--green)" : "var(--red)"}">${c ? "real" : "fake"}</span>. How sure?</p>
-    <p class="hint">The price timer starts after this.</p>
+    <p class="hint">Then the answer.</p>
     <div class="conf">
       <button class="btn" id="sure"><b>Sure</b><span class="mono">+${R.call.sure.right * mult()} right · ${R.call.sure.wrong * mult()} wrong</span></button>
       <button class="btn" id="maybe"><b>Maybe</b><span class="mono">+${R.call.maybe.right * mult()} right · ${R.call.maybe.wrong * mult()} wrong</span></button>
@@ -247,11 +249,19 @@ function showConf() {
   const pick = async sure => {
     if (busy || G.phase !== "conf") return;
     G.sure[G.i] = sure; sfx.click();
-    if (G.practice) { G.t0 = now(); render("price"); return; }
+    if (G.practice) {
+      const R = G.reveals[G.i], x = mult(), cr = G.rules.call[sure ? "sure" : "maybe"], g = G.guesses[G.i];
+      const call = (G.calls[G.i] === R.real ? cr.right : cr.wrong) * x, price = (g ? pricePts(g, R.target) : 0) * x;
+      G.pts[G.i] = {call, price, total: call + price, timeUp: !g, big: x > 1};
+      render("reveal"); return;
+    }
     busy = true;
-    try { await ensurePlayer(); const r = await api("/api/call", {day: G.n, idx: G.i, call: G.calls[G.i], sure}); G.calls[G.i] = r.call; G.sure[G.i] = r.sure; G.t0 = r.startedAt; }
-    catch (e) { if (e.status === 409 && /day is over/.test(e.message)) { busy = false; ROUTES.today(); return; } oops(e, ROUTES.today); return; }
-    busy = false; render("price");
+    try {
+      const r = await api("/api/call", {day: G.n, idx: G.i, call: G.calls[G.i], sure});
+      G.calls[G.i] = r.call; G.sure[G.i] = r.sure; G.guesses[G.i] = r.guess; G.pts[G.i] = r.pts; G.reveals[G.i] = r.reveal;
+      if (r.result) { G.result = r.result; S.result = r.result; S.streak = r.streak; showStreak(r.streak); }
+    } catch (e) { busy = false; if (e.status === 409 && /Already answered|day is over/.test(e.message)) { ROUTES.today(); return; } oops(e, ROUTES.today); return; }
+    busy = false; render("reveal");
   };
   $("sure").onclick = () => pick(true);
   $("maybe").onclick = () => pick(false);
@@ -265,8 +275,8 @@ function showConf() {
 }
 const mult = () => G.i === G.prods.length - 1 ? G.rules.bigX : 1;
 
-/* The log-scale price slider: $1 to $1,000, or $10 to $10,000 for the Big Ticket. Type to fine-tune. */
-const range = () => G.i === G.prods.length - 1 ? [10, 10000] : [1, 1000];
+/* The log-scale price slider: $1 to $10,000 for every product, always starting at $100. Type to fine-tune. */
+const range = () => [1, 10000];   // the same for every product, Big Ticket too, so the slider gives nothing away
 const toPrice = v => { const [lo, hi] = range(); return niceRound(lo * Math.pow(hi / lo, v / 1000)); };
 const toSlider = p => { const [lo, hi] = range(); return Math.round(1000 * Math.log(Math.min(hi, Math.max(lo, p)) / lo) / Math.log(hi / lo)); };
 function niceRound(x) { const d = x < 10 ? .05 : x < 100 ? .5 : x < 1000 ? 5 : 50; return cents(Math.round(x / d) * d); }
@@ -274,9 +284,9 @@ const parse = s => { const v = parseFloat(String(s).replace(/[$,\s]/g, "")); ret
 const fmtIn = v => v >= 1000 ? String(Math.round(v)) : v.toFixed(2);
 
 function showPrice() {
-  const c = G.calls[G.i], [lo, hi] = range();
+  const [lo, hi] = range();
   $("ctl").innerHTML = `<p class="q">What's the price?</p>
-    <p class="hint">${c ? "You said real: guess what it really costs." : "You said fake: guess what everyone else will say."} If your call was wrong, you're scored against the other one.</p>
+    <p class="hint">If it's real, guess what it really costs. If it's fake, guess what everyone else will say.</p>
     <label class="price"><b>$</b><input id="g" inputmode="decimal" autocomplete="off" aria-label="Your price in dollars"></label>
     <input class="slider" id="sl" type="range" min="0" max="1000" step="1" aria-label="Price, from ${money(lo)} to ${money(hi)}">
     <div class="ticks"><span>${money(lo)}</span><span>${money(Math.sqrt(lo * hi))}</span><span>${money(hi)}</span></div>
@@ -293,6 +303,16 @@ function showPrice() {
   gi.oninput = () => { G.touched = true; const v = parse(gi.value); if (v) { sl.value = toSlider(v); sl.style.setProperty("--fill", sl.value / 10 + "%"); } };
   gi.onfocus = () => gi.select();
   sl.focus();
+  if (!G.t0) {
+    if (G.practice) G.t0 = now();
+    else {   // the server starts this product's timer; its clock is the one that counts
+      $("lock").disabled = true;
+      ensurePlayer().then(() => api("/api/start", {day: G.n, idx: G.i})).then(r => { G.t0 = r.startedAt; if (G.phase === "price") showPrice(); })
+        .catch(e => { if (e.status === 409 && /day is over/.test(e.message)) ROUTES.today(); else oops(e, ROUTES.today); });
+      $("ti").style.width = "100%"; $("ts").textContent = G.rules.limit;
+      return;
+    }
+  }
   const t0 = G.t0, L = G.rules.limit;
   let lastTick = null;
   clearInterval(timer);
@@ -322,20 +342,15 @@ async function submit(timeUp) {
   const g = timeUp ? (G.touched ? typed : null) : typed;   // when time runs out, a price you set still counts
   if (!g && !timeUp) { $("err").textContent = "Type a price, like 12.49"; return; }
   clearInterval(timer);
-  if (G.practice) {
-    const R = G.reveals[G.i], x = mult(), cr = G.rules.call[G.sure[G.i] ? "sure" : "maybe"];
-    const call = (G.calls[G.i] === R.real ? cr.right : cr.wrong) * x, price = (g ? pricePts(g, R.target) : 0) * x;
-    G.guesses[G.i] = g; G.pts[G.i] = {call, price, total: call + price, timeUp: !g, big: x > 1};
-  } else {
+  if (G.practice) G.guesses[G.i] = g;
+  else {
     busy = true;
-    try {
-      const r = await api("/api/answer", {day: G.n, idx: G.i, guess: g});
-      G.guesses[G.i] = r.guess; G.pts[G.i] = r.pts; G.reveals[G.i] = r.reveal;
-      if (r.result) { G.result = r.result; S.result = r.result; S.streak = r.streak; showStreak(r.streak); }
-    } catch (e) { busy = false; if (e.status === 409 && /Already answered|day is over/.test(e.message)) { ROUTES.today(); return; } oops(e, ROUTES.today); return; }
+    try { const r = await api("/api/answer", {day: G.n, idx: G.i, guess: g}); G.guesses[G.i] = r.guess; }
+    catch (e) { busy = false; if (e.status === 409 && /Already answered|day is over/.test(e.message)) { ROUTES.today(); return; } oops(e, ROUTES.today); return; }
     busy = false;
   }
-  render("reveal");
+  if (timeUp && !g) toast("Time's up: no price this time.");
+  sfx.click(); render("call");
 }
 const pricePts = (g, t) => g > 0 ? Math.round(G.rules.maxPrice * Math.max(0, 1 - Math.abs(Math.log(g / t)) / Math.log(3))) : 0;
 
@@ -359,7 +374,7 @@ async function showReveal() {
     <button class="btn go wide" id="next">${last ? "See your receipt" : "Next product"}</button>
     <p class="keys"><kbd>Enter</kbd> ${last ? "see your receipt" : "next product"}</p>`;
   let done = false;
-  const next = () => { if (!done) return; if (last) finish(); else { G.i++; G.t0 = null; G.guess0 = null; render("call"); } };
+  const next = () => { if (!done) return; if (last) finish(); else { G.i++; G.t0 = null; G.guess0 = null; render("price"); } };
   $("next").onclick = next;
   FP.setKeys(e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); next(); } });
 

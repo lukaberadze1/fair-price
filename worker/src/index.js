@@ -4,8 +4,9 @@
 
    GET  /api/today        today's products without answers, plus this player's progress (header X-Player)
    POST /api/player       a new player id (limited per IP per day)
-   POST /api/call         {day, idx, call, sure}  real or fake, Sure or Maybe; starts that product's price timer
-   POST /api/answer       {day, idx, guess}       the price; returns the reveal for that product only
+   POST /api/start        {day, idx}              shows a product: its 25-second price timer starts
+   POST /api/answer       {day, idx, guess}       the price (nothing is revealed yet)
+   POST /api/call         {day, idx, call, sure}  real or fake, Sure or Maybe; returns the reveal for that product only
    GET  /api/day/:n       a past day with every answer, for practice (only once that day is over)
    GET  /api/me           streak, stats, title and history for this player
 
@@ -62,6 +63,7 @@ async function route(req, env) {
   const url = new URL(req.url), path = url.pathname, m = req.method;
   if (m === "GET" && path === "/api/today") return daily.today(req, env);
   if (m === "POST" && path === "/api/player") return daily.newPlayer(req, env);
+  if (m === "POST" && path === "/api/start") return daily.start(req, env);
   if (m === "POST" && path === "/api/call") return daily.call(req, env);
   if (m === "POST" && path === "/api/answer") return daily.answer(req, env);
   if (m === "GET" && path === "/api/me") return daily.me(req, env);

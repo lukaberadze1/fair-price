@@ -14,16 +14,16 @@ Every day there are **5 products**, the same for everyone in the world. A new da
 
 For each product:
 
-1. **Real or fake?** Swipe the tag (right = real, left = fake), tap a button, or press <kbd>→</kbd> / <kbd>←</kbd>.
-2. **How sure?** This is a bet on your call:
+1. **Name a price** within **25 seconds** (the timer starts when the product appears). The slider is log-scale, $1 to $10,000 for every product, starting at $100, so it gives nothing away; type in the box to fine-tune. Up to **+100**.
+   - **Real** products: scored against the real store price.
+   - **Fake** products: scored against the **crowd price**, what everyone else guessed.
+   - The price comes first, so your real/fake call can't pull your price up or down.
+2. **Real or fake?** Swipe the tag (right = real, left = fake), tap a button, or press <kbd>→</kbd> / <kbd>←</kbd>.
+3. **How sure?** This is a bet on your call:
    | | Right | Wrong |
    |---|---|---|
    | **Sure** | +75 | −25 |
    | **Maybe** | +40 | 0 |
-3. **Name a price** within **25 seconds** (the timer starts once the slider appears). The slider is log-scale, $1 to $1,000 ($10 to $10,000 on the Big Ticket); type in the box to fine-tune. Up to **+100**.
-   - **Real** products: scored against the real store price.
-   - **Fake** products: scored against the **crowd price**, what everyone else guessed.
-   - You're scored against whatever the product *actually* is, not what you called it.
 4. **The reveal:** the REAL / FAKE stamp, every player's guess as a bar chart, the target price, your marker, your points, and how many players were fooled. Real products link to the store.
 
 The most you can score in a day is **1,050**. At the end you get a **receipt**: each product, your total, the share of players you beat, a barcode of your day, a **share picture** (1080 × 1350) and a share text:
@@ -127,8 +127,9 @@ worker/wrangler.toml     Worker settings
 |---|---|
 | `GET /api/today` | Today's products (name, description, picture), the rules, and with the `X-Player` header your progress, result and streak |
 | `POST /api/player` | A new player id (capped per network per day) |
-| `POST /api/call` `{day, idx, call, sure}` | Real or fake and Sure or Maybe, once per product, in order. Starts the 25-second timer on the server's clock |
-| `POST /api/answer` `{day, idx, guess}` | Your price, once. Late answers (over 25 s plus 3 s for lag) count as no price. Returns that product's reveal only, and the day's result after the last one |
+| `POST /api/start` `{day, idx}` | Shows a product, in order: starts its 25-second timer on the server's clock |
+| `POST /api/answer` `{day, idx, guess}` | Your price, once. Late answers (over 25 s plus 3 s for lag) count as no price. Reveals nothing |
+| `POST /api/call` `{day, idx, call, sure}` | Real or fake and Sure or Maybe, once. Returns that product's reveal only, and the day's result after the last one |
 | `GET /api/day/:n` | A finished day with every answer and the final crowd, for practice. Today and future days return 403 |
 | `GET /api/me` | Your streak, stats, title and score history |
 

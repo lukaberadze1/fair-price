@@ -28,7 +28,7 @@ export async function newPlayer(req, env) {
 
 /* ---------------- the crowd, from the database ---------------- */
 async function realGuesses(env, day, idx, except = null) {
-  const {results} = await env.DB.prepare("SELECT player, guess, call FROM plays WHERE day = ? AND idx = ? AND valid = 1 AND guess IS NOT NULL").bind(day, idx).all();
+  const {results} = await env.DB.prepare("SELECT player, guess, call FROM plays WHERE day = ? AND idx = ? AND valid = 1 AND guess IS NOT NULL AND answered_at IS NOT NULL").bind(day, idx).all();
   return results.filter(r => r.player !== except).map(r => ({g: r.guess, call: !!r.call}));
 }
 /* Today's crowd moves, so it's cached for 20 seconds; a finished day never changes, so for an hour. */
@@ -62,7 +62,9 @@ async function progress(env, day, rs) {
   const steps = prods.map((p, k) => {
     const r = byIdx.get(k);
     if (!r) return null;
-    const s = {call: !!r.call, sure: !!r.sure, startedAt: r.started_at};
+    const s = {startedAt: r.started_at, priced: r.pts_price != null};
+    if (s.priced) s.guess = r.guess;
+    if (r.answered_at != null) Object.assign(s, {call: !!r.call, sure: !!r.sure});
     if (r.answered_at != null) Object.assign(s, {guess: r.guess,
       pts: {call: r.pts_call, price: r.pts_price, total: r.pts_call + r.pts_price, timeUp: r.guess == null, big: isBig(k)},
       reveal: reveal(p, k, Cs[k], r.target, {guess: r.guess})});
@@ -100,39 +102,52 @@ function checkStep(b) {
   if (!Number.isInteger(b.idx) || b.idx < 0 || b.idx >= PER_DAY) throw new HttpError(400, "Bad product number");
   return day;
 }
-export async function call(req, env) {
+/* Each product: start (the 25-second price timer runs from here), then the price, then real or fake with Sure or Maybe.
+   The price comes first so that calling something fake doesn't drag the price guess down (Luka, 5 Dec 2026). */
+export async function start(req, env) {
   const id = await player(req, env), b = await body(req), day = checkStep(b);
-  if (typeof b.call !== "boolean") throw new HttpError(400, "call must be true or false");
-  if (typeof b.sure !== "boolean") throw new HttpError(400, "sure must be true or false");
   const rs = await rows(env, id, day);
   if (rs.some(r => r.answered_at == null && r.idx !== b.idx)) throw new HttpError(409, "Finish the product you started first");
   if (rs.length !== b.idx && !rs.some(r => r.idx === b.idx)) throw new HttpError(409, "Products go in order");
-  const now = Date.now();
-  // INSERT OR IGNORE: a call can be made once; a second try (or a race) keeps the first.
-  await env.DB.prepare("INSERT OR IGNORE INTO plays (player, day, idx, call, sure, started_at) VALUES (?, ?, ?, ?, ?, ?)")
-    .bind(id, day, b.idx, b.call ? 1 : 0, b.sure ? 1 : 0, now).run();
-  const r = await env.DB.prepare("SELECT call, sure, started_at FROM plays WHERE player = ? AND day = ? AND idx = ?").bind(id, day, b.idx).first();
-  return json({call: !!r.call, sure: !!r.sure, startedAt: r.started_at, now});
+  // INSERT OR IGNORE: the timer starts once; a reload keeps the first start. call/sure are filled in at the call.
+  await env.DB.prepare("INSERT OR IGNORE INTO plays (player, day, idx, call, sure, started_at) VALUES (?, ?, ?, 0, 0, ?)").bind(id, day, b.idx, Date.now()).run();
+  const r = await env.DB.prepare("SELECT started_at FROM plays WHERE player = ? AND day = ? AND idx = ?").bind(id, day, b.idx).first();
+  return json({startedAt: r.started_at, now: Date.now()});
 }
 export async function answer(req, env) {
   const id = await player(req, env), b = await body(req), day = checkStep(b);
-  const r = await env.DB.prepare("SELECT call, sure, started_at, answered_at FROM plays WHERE player = ? AND day = ? AND idx = ?").bind(id, day, b.idx).first();
-  if (!r) throw new HttpError(409, "Call it real or fake first");
-  if (r.answered_at != null) throw new HttpError(409, "Already answered");
+  const r = await env.DB.prepare("SELECT started_at, pts_price FROM plays WHERE player = ? AND day = ? AND idx = ?").bind(id, day, b.idx).first();
+  if (!r) throw new HttpError(409, "Start the product first");
+  if (r.pts_price != null) throw new HttpError(409, "Already answered");
   const now = Date.now(), p = dayProducts(day)[b.idx];
   let guess = typeof b.guess === "number" && isFinite(b.guess) && b.guess > 0 && b.guess < 1e6 ? cents(b.guess) : null;
   if (now - r.started_at > (LIMIT + GRACE) * 1000) guess = null;   // the timer ran out on the server's clock
   // The crowd as it stands, without this player: early players set the fake price for later ones.
   const C = crowd(p, await realGuesses(env, day, b.idx, id));
   const target = targetOf(p, C);
-  const s = score(p, b.idx, !!r.call, !!r.sure, guess, target);
+  const pts = score(p, b.idx, false, false, guess, target).price;
   const ref = p.real ? p.price : p.base;
   const valid = guess && now - r.started_at >= MIN_MS && guess <= ref * 50 && guess >= ref / 50 ? 1 : 0;
-  // Only the first answer counts, even if two arrive at once.
-  const u = await env.DB.prepare("UPDATE plays SET guess = ?, target = ?, pts_call = ?, pts_price = ?, answered_at = ?, valid = ? WHERE player = ? AND day = ? AND idx = ? AND answered_at IS NULL")
-    .bind(guess, target, s.call, s.price, now, valid, id, day, b.idx).run();
+  // Only the first price counts, even if two arrive at once.
+  const u = await env.DB.prepare("UPDATE plays SET guess = ?, target = ?, pts_price = ?, valid = ? WHERE player = ? AND day = ? AND idx = ? AND pts_price IS NULL")
+    .bind(guess, target, pts, valid, id, day, b.idx).run();
   if (!u.meta.changes) throw new HttpError(409, "Already answered");
-  const out = {guess, pts: s, reveal: reveal(p, b.idx, C, target, {guess})};
+  return json({guess});   // nothing about the answer yet: that comes after the call
+}
+export async function call(req, env) {
+  const id = await player(req, env), b = await body(req), day = checkStep(b);
+  if (typeof b.call !== "boolean") throw new HttpError(400, "call must be true or false");
+  if (typeof b.sure !== "boolean") throw new HttpError(400, "sure must be true or false");
+  const r = await env.DB.prepare("SELECT guess, target, pts_price, answered_at FROM plays WHERE player = ? AND day = ? AND idx = ?").bind(id, day, b.idx).first();
+  if (!r || r.pts_price == null) throw new HttpError(409, "Name the price first");
+  if (r.answered_at != null) throw new HttpError(409, "Already answered");
+  const now = Date.now(), p = dayProducts(day)[b.idx], guess = r.guess, target = r.target;
+  const s = score(p, b.idx, b.call, b.sure, guess, target);
+  const u = await env.DB.prepare("UPDATE plays SET call = ?, sure = ?, pts_call = ?, answered_at = ? WHERE player = ? AND day = ? AND idx = ? AND answered_at IS NULL")
+    .bind(b.call ? 1 : 0, b.sure ? 1 : 0, s.call, now, id, day, b.idx).run();
+  if (!u.meta.changes) throw new HttpError(409, "Already answered");
+  const C = crowd(p, await realGuesses(env, day, b.idx, id));
+  const out = {call: b.call, sure: b.sure, guess, pts: s, reveal: reveal(p, b.idx, C, target, {guess})};
   if (b.idx === PER_DAY - 1) {
     const rs = await rows(env, id, day);
     if (rs.filter(x => x.answered_at != null).length === PER_DAY) {
