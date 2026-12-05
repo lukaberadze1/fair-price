@@ -4,7 +4,7 @@ compatibility_date = "2026-12-01"
 
 [vars]
 # Pages allowed to call the API (comma-separated). localhost is always allowed for testing.
-ALLOWED_ORIGINS = "https://fairprice.playstopover.me,https://lukaberadze1.github.io"
+ALLOWED_ORIGINS = "https://playstopover.me,http://playstopover.me,https://fairprice.playstopover.me,https://lukaberadze1.github.io"
 NEW_PLAYERS_PER_IP_PER_DAY = "5"
 # AI tools (src/ai). Defaults keep Workers AI inside its free 10,000 neurons a day.
 AI_TEXT_PER_DAY = "12"        # pitch polishes + app listings per player per day
@@ -20,7 +20,7 @@ CLAUDE_MODEL = "claude-opus-5-5"  # used only when AI_TEXT_PROVIDER = "claude"
 [[d1_databases]]
 binding = "DB"
 database_name = "fair-price"
-database_id = "REPLACE_WITH_ID_FROM_wrangler_d1_create"
+database_id = "100d3b2b-a3c9-40a0-b107-9745dcab8ec2"
 
 # Requests per IP per minute (Cloudflare's rate limiting binding; free).
 [[ratelimits]]

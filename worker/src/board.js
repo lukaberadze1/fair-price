@@ -2,6 +2,7 @@
    accounts upvote, react, comment, report and trade (market.js). 18+ posts live on separate boards. */
 import { HttpError, json, body, randomId, cached } from "./util.js";
 import { account, publicAccount, profile } from "./accounts.js";
+import { moderate, quickCheck, Blocked } from "./ai/moderation.js";
 import { addEvent, foundShares } from "./market.js";
 
 export const WEEK0 = Date.UTC(2026, 10, 30);   // Monday 30 Nov 2026, 00:00 UTC
@@ -22,6 +23,12 @@ function cleanText(env, s, max, what, min = 0) {
   if (s.length > max) throw new HttpError(400, `${what} can be at most ${max} characters.`);
   if (blocked(env, s)) throw new HttpError(400, `${what} has words that aren't allowed here.`);
   return s;
+}
+/* The same content filter as the AI tools: a word check always, plus Llama Guard on posts when Workers AI is there.
+   If the AI call itself fails, the post still goes through on the word check (reports catch the rest). */
+async function filter(env, text, adult, guard) {
+  try { if (guard) await moderate(env, text, !!adult); else quickCheck(text, !!adult); }
+  catch (e) { if (e instanceof Blocked) throw new HttpError(400, e.message); console.error("filter", e); }
 }
 const isAdmin = a => a && a.role === "admin";
 /* What 18+ content a request may see: only signed-in adults who switched the mode on (header X-Mode: adult). */
@@ -90,6 +97,7 @@ export async function createPost(req, env) {
     return {t: TEMPLATES.includes(s.t) ? s.t : "free", h: cleanText(env, s.h, 60, `Slide ${i + 1}'s heading`), x: cleanText(env, s.x, 400, `Slide ${i + 1}'s text`), m, ai: s.ai ? 1 : 0};
   });
   if (!slides.some(s => s.h || s.x || s.m.length)) throw new HttpError(400, "Your slides are empty.");
+  await filter(env, [title, pitch, ...slides.flatMap(s => [s.h, s.x])].filter(Boolean).join("\n"), adult, true);
   for (const k of keys) {
     const r = await env.DB.prepare("SELECT account FROM media WHERE key = ?").bind(k).first();
     if (!r || r.account !== a.id) throw new HttpError(400, "Upload the pictures again: one of them wasn't found.");
@@ -211,6 +219,7 @@ export async function react(req, env, id) {
 export async function comment(req, env, id) {
   const a = await account(req, env), p = await livePost(env, id, a), b = await body(req);
   const text = cleanText(env, b.text, 500, "Your comment", 1);
+  await filter(env, text, p.adult, false);
   let parent = null;
   if (b.parent) {
     const c = await env.DB.prepare("SELECT id, parent FROM comments WHERE id = ? AND post = ?").bind(String(b.parent), id).first();

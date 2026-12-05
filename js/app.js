@@ -6,8 +6,8 @@ const FP = window.FP = {};
 {
 /* ---------------- config ---------------- */
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || location.protocol === "file:";
-const API = new URLSearchParams(location.search).get("api") || (LOCAL ? "http://localhost:8787" : "https://fair-price-api.REPLACE-ME.workers.dev");
-const SITE = location.hostname.endsWith("playstopover.me") || LOCAL ? "fairprice.playstopover.me" : "lukaberadze1.github.io/fair-price";
+const API = new URLSearchParams(location.search).get("api") || (LOCAL ? "http://localhost:8787" : "https://fair-price-api.stopover-web.workers.dev");
+const SITE = LOCAL ? "fairprice.playstopover.me" : (location.host + location.pathname).replace(/\/(index\.html)?$/, "");   // for share text
 const EPOCH = Date.UTC(2026, 11, 1);
 
 /* ---------------- small helpers ---------------- */
@@ -37,6 +37,7 @@ async function api(path, body, method) {
   const headers = {}, id = getPlayer(), tok = store.get("fair-price-token");
   if (id) headers["x-player"] = id;
   if (tok) headers.authorization = "Bearer " + tok;
+  if (store.get("fair-price-mode") === "adult") headers["x-mode"] = "adult";   // the server only honours it for 18+ accounts
   if (body !== undefined && !(body instanceof FormData)) headers["content-type"] = "application/json";
   let res;
   try { res = await fetch(API + path, {method: method || (body !== undefined ? "POST" : "GET"), headers, body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body)}); }
@@ -84,12 +85,13 @@ const ROUTES = {};
 FP.route = (name, fn) => { ROUTES[name] = fn; };
 function go() {
   clearInterval(timer); keyHandler = null; window.scrollTo(0, 0);
-  const [name = "", ...args] = location.hash.replace(/^#\/?/, "").split("/");
-  document.querySelectorAll("#nav a").forEach(a => a.toggleAttribute("aria-current", a.dataset.r === (name || "today")) || a.removeAttribute("aria-current"));
-  document.querySelectorAll("#nav a").forEach(a => { if (a.dataset.r === (name || "today")) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  const [name = "", ...args] = location.hash.replace(/^#\/?/, "").split("/").map(decodeURIComponent);
+  const tab = FP.navFor?.[name] || name || "today";
+  document.querySelectorAll("#nav a").forEach(a => { if (a.dataset.r === tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   (ROUTES[name || "today"] || ROUTES.today)(...args);
 }
 addEventListener("hashchange", go);
+FP.go = go;
 document.addEventListener("keydown", e => {
   if (!keyHandler || e.metaKey || e.ctrlKey || e.altKey) return;
   const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== "range";
@@ -572,6 +574,7 @@ ROUTES.stats = async () => {
         <p class="small" style="margin:8px 0 0">The last ${m.history.length} day${m.history.length === 1 ? "" : "s"} you played.</p>` : `<p class="small">Finish a day to see your scores here.</p>`}</div></div></div>`;
 };
 
-go();
+// Other scripts (js/board.js) add their routes before the first render.
+if (document.readyState === "loading") addEventListener("DOMContentLoaded", go); else setTimeout(go);
 }
 if ("serviceWorker" in navigator && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) navigator.serviceWorker.register("sw.js").catch(() => {});

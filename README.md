@@ -98,6 +98,7 @@ As of 5 December 2026: 26 everyday real, 22 everyday fake, 8 real and 5 fake Big
 index.html               the page shell
 css/app.css              the look: every colour, font and radius is a token at the top
 js/app.js                the game, practice, stats, the share picture, sound
+js/board.js              Nonsense Tank: boards, posts, composer, wallet, sign-in, settings, 18+ mode
 sw.js                    offline shell and pictures, cached past days
 manifest.webmanifest     install as an app
 img/                     icons, share preview, product pictures (img/e/)
@@ -105,7 +106,11 @@ worker/src/index.js      the API router
 worker/src/daily.js      today's game, one attempt per day, reveals, results, stats
 worker/src/game.js       rules: day order, bots, crowd price, scoring, streaks, titles
 worker/src/products.js   products and answers (server only)
+worker/src/products-batchN.js  catalog batches, appended in order (see "Daily products")
 worker/src/util.js       helpers: JSON, hashing, caching, rate limit
+worker/src/accounts.js   accounts: username + password (email optional), Google, sessions, date of birth for 18+
+worker/src/board.js      Nonsense Tank boards: posts, slides, uploads, votes, reactions, comments, reports, admin
+worker/src/market.js     the coin market: wallets, buy/sell, fade, index, bonds, price ticks, weekly leaders
 worker/src/ai/           AI tools: routes and limits (index.js), providers, content filter, picture styles
 ai-studio.js             the AI Studio panel the post composer mounts (pitch, product photos, joke-app mockups)
 studio.html              a stand-alone page for trying the AI Studio
@@ -124,6 +129,8 @@ worker/wrangler.toml     Worker settings
 | `GET /api/day/:n` | A finished day with every answer and the final crowd, for practice. Today and future days return 403 |
 | `GET /api/me` | Your streak, stats, title and score history |
 
+Nonsense Tank routes are listed at the top of `worker/src/index.js` (`/api/auth/*`, `/api/posts`, `/api/media`, `/api/market/*` and more). A cron trigger runs every 15 minutes to move market prices.
+
 ### Run it locally (Node 18+)
 
 ```
@@ -131,6 +138,8 @@ cd worker
 npm install
 npm run dev                  # creates the local database and serves the API on http://localhost:8787
 ```
+
+The `[ai]` binding needs a Cloudflare login even locally. Without one, run a copy of `wrangler.toml` without the `[ai]` block (`npx wrangler dev -c .wrangler-test.toml`); the AI tools then answer with an error and everything else works.
 
 Then serve the page from the repo root (`python3 -m http.server 8000`) and open http://localhost:8000. On localhost the page talks to the local API by itself. To allow more than 5 test players a day, put `NEW_PLAYERS_PER_IP_PER_DAY="1000"` in `worker/.dev.vars`.
 
@@ -140,11 +149,15 @@ Then serve the page from the repo root (`python3 -m http.server 8000`) and open 
 cd worker
 npx wrangler login
 npx wrangler d1 create fair-price               # copy the database_id it prints into wrangler.toml
-npx wrangler d1 execute fair-price --remote --file=schema.sql
+npx wrangler kv namespace create MEDIA          # copy the id it prints into wrangler.toml (uploaded pictures and videos)
+npx wrangler d1 execute fair-price --remote --file=schema.sql   # safe to run again after updates: it only adds what's missing
 npx wrangler secret put IP_SALT                 # any long random string
+npx wrangler secret put GOOGLE_CLIENT_ID        # optional: turns on "Continue with Google"
 # AI tools need nothing extra: the [ai] binding in wrangler.toml uses Workers AI on the same account.
 npx wrangler deploy                             # prints the Worker's URL
 ```
+
+To review reports at `#/admin`, make your account an admin once: `npx wrangler d1 execute fair-price --remote --command "UPDATE accounts SET role = 'admin' WHERE username = 'yourname'"`.
 
 Put the printed URL in the `API` constant at the top of `js/app.js` (`?api=<url>` in the address overrides it). The page origins allowed to call the API are `ALLOWED_ORIGINS` in `wrangler.toml`.
 

@@ -1,7 +1,7 @@
 /* Fair Price service worker: the page shell and pictures work offline; past days are kept once fetched.
    Today's game always goes to the network, because the server holds the answers. */
 const SHELL = "fp-shell-v1", DATA = "fp-data-v1";
-const FILES = ["./", "index.html", "css/app.css", "js/app.js", "manifest.webmanifest", "img/icon-192.png"];
+const FILES = ["./", "index.html", "css/app.css", "js/app.js", "js/board.js", "manifest.webmanifest", "img/icon-192.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => ![SHELL, DATA].includes(k)).map(k => caches.delete(k)))));
