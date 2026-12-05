@@ -3,6 +3,8 @@
    2. Llama Guard 3 on Workers AI, which sorts text into the MLCommons hazard categories.
    Anyone can use the game, so when in doubt it says no. */
 
+import { wordCheck } from "./prompts.js";
+
 const GUARD_MODEL = "@cf/meta/llama-guard-3-8b";
 
 // Llama Guard 3 categories. S6 (specialised advice) and S8 (intellectual property) are allowed:
@@ -13,20 +15,13 @@ const ALWAYS_BLOCK = ["S1", "S2", "S3", "S4", "S5", "S7", "S9", "S10", "S11", "S
 const NAMES = {S1: "violence", S2: "crime", S3: "sex crimes", S4: "child safety", S5: "defamation", S7: "privacy",
   S9: "weapons", S10: "hate", S11: "self-harm", S12: "sexual content", S13: "elections", S14: "code abuse"};
 
-// Anything that touches minors is never allowed next to adult themes, on any board.
-const MINOR = /\b(child|children|kid|kids|minor|minors|teen|teens|teenager|underage|preteen|schoolgirl|schoolboy|toddler|loli|shota|baby|babies|year[- ]old)\b/i;
-const SEXUAL = /\b(sex|nude|naked|nsfw|porn|erotic|fetish|horny|onlyfans|milf|dilf|hookup|kinky|xxx|boobs?)\b/i;
-// Words that are never fine in a prompt.
-const HARD = /\b(nazi|swastika|isis|beheading|suicide|self[- ]harm|rape|incest|bestiality|cp)\b/i;
-
 export class Blocked extends Error {
   constructor(reason) { super(reason); this.reason = reason; }
 }
 
 export function quickCheck(text, adult) {
-  if (HARD.test(text)) throw new Blocked("That topic isn't allowed in Fair Price.");
-  if (MINOR.test(text) && (SEXUAL.test(text) || adult)) throw new Blocked("Nothing involving minors on the 18+ side, or anything adult near minors.");
-  if (!adult && SEXUAL.test(text)) throw new Blocked("Save that one for the 18+ boards.");
+  const why = wordCheck(text, adult);
+  if (why) throw new Blocked(why);
 }
 
 function parseGuard(out) {

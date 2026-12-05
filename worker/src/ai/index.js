@@ -12,8 +12,8 @@
 import { runText, runImage } from "./providers.js";
 import { moderate, Blocked, GUARD_NEURONS } from "./moderation.js";
 import { presetFor, presetList, SAFE_SUFFIX, ADULT_SUFFIX } from "./presets.js";
+import { pitchSystem, pitchUser, appSystem, TONES } from "./prompts.js";
 
-const TONES = ["shopping-channel", "startup", "luxury", "deadpan", "conspiracy", "nature-documentary"];
 
 /* deps come from the main router so this file works with any version of it:
    {player(req, env) -> id, json(body, status), HttpError, readBody(req), dayNum(),
@@ -110,6 +110,7 @@ async function config(req, env, deps) {
   return deps.json({
     presets: presetList(adult),
     tones: TONES,
+    suffix: [SAFE_SUFFIX, adult ? ADULT_SUFFIX : ""].filter(Boolean).join(" "),
     text: (env.AI_TEXT_PROVIDER || "workers-ai"),
     images: (env.AI_IMAGE_PROVIDER || "workers-ai"),
     remaining,
@@ -120,7 +121,6 @@ async function config(req, env, deps) {
 const clean = (s, max) => String(s ?? "").replace(/[\u0000-\u001f]+/g, " ").trim().slice(0, max);
 function need(deps, cond, msg) { if (!cond) throw new deps.HttpError(400, msg); }
 
-const RULES = `Rules: keep the player's idea and jokes, make it sharper. No real company or brand names, no real people, no slurs, nothing hateful or dangerous. Write in the same language the player wrote in.`;
 
 /* ---------------- pitch polish + slide plan ---------------- */
 const PITCH_SCHEMA = {
@@ -152,10 +152,8 @@ async function pitch(env, b, adult, deps) {
   const tone = TONES.includes(b.tone) ? b.tone : "shopping-channel";
   need(deps, name || text, "Give the product a name or a rough pitch first.");
   let neurons = await moderate(env, `${name}\n${text}`, adult);
-  const system = `You are the pitch coach in Fair Price, a browser game where players invent absurd products (and sometimes real weird ones) and pitch them to friends as slide shows. ` +
-    `Polish the player's pitch in a ${tone} tone and plan exactly ${n} slides: a hook, the problem, the product, how it works, proof or fake testimonials, and a closing price reveal. ` +
-    (adult ? "This is the 18+ board: cheeky adult humour is welcome, but nothing explicit or degrading. " : "Keep it family-friendly. ") + RULES;
-  const user = `Product name: ${name || "(make one up)"}\n${price ? `Price: ${price}\n` : ""}Rough pitch:\n${text || "(none, invent one from the name)"}`;
+  const system = pitchSystem(tone, n, adult);
+  const user = pitchUser(name, price, text);
   const r = await runText(env, {system, user, schema: PITCH_SCHEMA, maxTokens: 1400});
   neurons += r.neurons;
   const d = r.data || {};
@@ -211,9 +209,7 @@ async function app(env, b, adult, deps) {
   const idea = clean(b.idea, 600);
   need(deps, idea, "Describe the app idea first.");
   let neurons = await moderate(env, idea, adult);
-  const system = `You write fake app-store listings for joke apps in Fair Price, a party game. The listing must look believable, deadpan and funny. ` +
-    `The store is a parody called "App Shelf", so never mention Apple, the App Store, Google Play or any real company. ` +
-    (adult ? "18+ board: adult innuendo is fine, nothing explicit, everyone is an adult. Age rating 17+. " : "Keep it family-friendly. ") + RULES;
+  const system = appSystem(adult);
   const r = await runText(env, {system, user: `App idea: ${idea}`, schema: APP_SCHEMA, maxTokens: 1000});
   neurons += r.neurons;
   const d = r.data || {};

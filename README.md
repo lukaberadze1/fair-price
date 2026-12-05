@@ -108,6 +108,9 @@ worker/src/products.js   products and answers (server only)
 worker/src/util.js       helpers: JSON, hashing, caching, rate limit
 worker/src/ai/           AI tools: routes and limits (index.js), providers, content filter, picture styles
 ai-studio.js             the AI Studio panel the post composer mounts (pitch, product photos, joke-app mockups)
+ai-local.js              the "my computer" engine: Gemma 4 and SD-Turbo in the browser on WebGPU
+js/ai-prompts.js         prompts and the word filter, shared by the server and the page
+vendor/web-txt2img/      in-browser SD-Turbo runner (MIT)
 studio.html              a stand-alone page for trying the AI Studio
 worker/schema.sql        the D1 tables
 worker/wrangler.toml     Worker settings
@@ -167,7 +170,16 @@ Players get an **AI Studio** while making a post (`ai-studio.js`; try it alone a
 
 **Where it runs.** By default everything runs on **Cloudflare Workers AI**, on the same Cloudflare account as the rest of the game, with no API key: Llama 3.3 70B writes the text, FLUX.2 [klein] 4B makes the pictures, and Llama Guard 3 filters everything. Workers AI gives 10,000 free "neurons" a day, which is roughly 60 to 80 AI actions a day across the whole game (a picture is about 105 neurons, a pitch polish about 200). On the $5/month Workers Paid plan, extra use costs $0.011 per 1,000 neurons, about $0.0012 a picture.
 
-**Optional upgrades,** each switched on with one secret and one setting in `wrangler.toml`. If an upgrade fails, the call falls back to Workers AI.
+**On the player's own computer.** The Studio has a second switch, **My computer (free, unlimited)**, that runs open models inside the browser on WebGPU, so nothing goes to our server and there are no daily limits:
+
+| Job | Model | Download (once, then cached) |
+|---|---|---|
+| Writing | Gemma 4 E2B (Google, Apache-2.0) via Transformers.js | about 3.3 GB |
+| Pictures | SD-Turbo (Stability AI) via ONNX Runtime Web and `web-txt2img` (MIT, vendored in `vendor/`) | about 2.4 GB, 512×512 |
+
+It needs Chrome or Edge 113+ (or another browser with WebGPU) on a computer from the last few years with about 8 GB of memory; Apple M1 or newer is fine. Phones and older laptops don't get the option and keep using the server AI. Restaging your own photo still needs the server. The word filter runs in the page too, but anything made locally should be checked again when it's posted. `js/ai-prompts.js` holds the prompts and word list that both engines share.
+
+ each switched on with one secret and one setting in `wrangler.toml`. If an upgrade fails, the call falls back to Workers AI.
 
 | Upgrade | Secret | Setting | Cost |
 |---|---|---|---|
