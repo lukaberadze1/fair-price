@@ -2,323 +2,39 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Fair Price</title>
+<meta name="description" content="A daily game about strange products. Real or fake? Then name the price.">
+<meta name="theme-color" content="#2343D9">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="img/icon-192.png">
+<link rel="apple-touch-icon" href="img/icon-192.png">
+<meta property="og:title" content="Fair Price">
+<meta property="og:description" content="5 strange products a day. Real or fake? Then name the price.">
+<meta property="og:image" content="img/og.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
-<style>
-/* VOICE: loud, cheeky, shopping-channel energy; short punchy lines.
-   IDEA: a paper price tag hanging on a bright store wall; every product is a tag.
-   PICTURE: the tag itself, with a REAL / FAKE stamp slammed onto it at the reveal.
-   COLOUR and TYPE: cobalt store wall, paper-white tag, sale-sticker yellow, stamp red; Archivo Black + Archivo.
-   LAYOUT: one centred column; top bar, the tag, then the controls under it. */
-:root{color-scheme:light dark;--bg:light-dark(#2343d9,#0e1c6e);--ink:#fff;--soft:rgba(255,255,255,.8);--tag:#fffdf6;--tink:#141414;--tsoft:#5a5a5a;--sun:#ffd21f;--red:#e0352a;--blue:#2343d9;--green:#17a05d}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
-button,input{font:inherit}
-.wrap{max-width:560px;margin:0 auto;padding:16px max(4vw,16px) 48px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
-.logo{font:32px/1 "Archivo Black",sans-serif;letter-spacing:-.5px}
-.logo span{background:var(--sun);color:var(--tink);padding:0 8px;border-radius:6px;display:inline-block;transform:rotate(-3deg)}
-.meta{color:var(--soft);font-size:14px;text-align:right}
-.link{background:none;border:0;color:var(--ink);text-decoration:underline;cursor:pointer;padding:10px 0;min-height:44px}
-.bar{display:flex;justify-content:space-between;align-items:center;color:var(--soft);font-size:14px;margin-bottom:10px}
-.pips{display:flex;gap:6px}.pips i{width:28px;height:8px;border-radius:4px;background:rgba(255,255,255,.25)}.pips i.on{background:var(--sun)}
-.tag{position:relative;background:var(--tag);color:var(--tink);border-radius:14px;padding:30px 26px 26px 54px;
-  clip-path:polygon(32px 0,100% 0,100% 100%,32px 100%,0 50%);box-shadow:0 18px 0 -6px rgba(0,0,0,.18);transform:rotate(-1.2deg);margin:8px 4px 26px}
-.tag::before{content:"";position:absolute;left:26px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:var(--bg);box-shadow:inset 0 2px 3px rgba(0,0,0,.35)}
-.kicker{font-size:13px;color:var(--tsoft);font-weight:600}
-.name{font:clamp(28px,7vw,40px)/1.05 "Archivo Black",sans-serif;margin:6px 0 10px;text-wrap:balance}
-.desc{font-size:17px;margin:0;color:#2b2b2b}
-.stamp{position:absolute;right:18px;top:18px;font:26px/1 "Archivo Black",sans-serif;padding:6px 12px;border:4px solid currentColor;border-radius:8px;transform:rotate(9deg);animation:slam .35s cubic-bezier(.2,1.6,.4,1)}
-.tag:has(.stamp) .kicker{min-height:46px}
-.stamp.real{color:var(--green)}.stamp.fake{color:var(--red)}
-@keyframes slam{from{transform:rotate(9deg) scale(2.2);opacity:0}to{transform:rotate(9deg) scale(1);opacity:1}}
-@media(prefers-reduced-motion:reduce){.stamp{animation:none}}
-.q{font:22px/1.2 "Archivo Black",sans-serif;margin:0 0 14px;text-wrap:balance}
-.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
-.btn{min-height:56px;border-radius:999px;border:0;cursor:pointer;font-weight:700;font-size:18px;padding:0 22px;background:#fff;color:var(--tink);box-shadow:0 5px 0 rgba(0,0,0,.25)}
-.btn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.25)}
-.btn.go{background:var(--sun)}.btn.wide{width:100%}
-.btn:focus-visible,.link:focus-visible,.price:focus-within{outline:3px solid var(--sun);outline-offset:3px}
-.price{display:flex;align-items:center;background:#fff;color:var(--tink);border-radius:16px;padding:0 18px;margin-bottom:12px}
-.price b{font:34px "Archivo Black",sans-serif}
-.price input{flex:1;border:0;background:none;font:34px "Archivo Black",sans-serif;padding:12px 8px;color:var(--tink);outline:none;width:100%}
-.timer{height:10px;border-radius:5px;background:rgba(255,255,255,.25);overflow:hidden;margin-bottom:14px}
-.timer i{display:block;height:100%;background:var(--sun);width:100%}
-.timer.low i{background:var(--red)}
-.hint{color:var(--soft);font-size:14px;margin:4px 0 14px}
-.err{color:var(--sun);font-weight:700;min-height:1.5em;margin:0 0 8px}
-.res{display:grid;gap:10px;margin:16px 0 0;padding-top:14px;border-top:2px dashed #d8d3c4}
-.res .l{display:flex;justify-content:space-between;gap:12px;font-size:15px}
-.res .l b{white-space:nowrap}
-.big{font:clamp(30px,8vw,44px)/1 "Archivo Black",sans-serif;white-space:nowrap}
-.strip{position:relative;height:74px;margin:6px 0 2px;border-bottom:2px solid #d8d3c4}
-.strip .d{position:absolute;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--blue);opacity:.5}
-.strip .m{position:absolute;bottom:0;width:3px;margin-left:-1.5px;height:74px;border-radius:2px}
-.strip .m span{position:absolute;top:-2px;left:6px;font-size:12px;font-weight:700;white-space:nowrap}
-.strip .m.t{background:var(--tink)}.strip .m.u{background:var(--red)}.strip .m.u span{color:var(--red);top:auto;bottom:-22px}
-.strip{margin-bottom:26px}
-.strip .m.flip span{left:auto;right:6px}
-.small{font-size:13px;color:var(--tsoft)}
-.tag a{color:var(--blue);font-weight:700}
-.pts{background:var(--sun);color:var(--tink);border-radius:10px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;font-weight:700}
-.sum{display:grid;gap:8px;margin:12px 0}
-.sum div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px solid #e5e0d2;padding:6px 0}
-.sum div b{white-space:nowrap}
-.share{white-space:pre;font:15px/1.4 ui-monospace,Menlo,monospace;background:#f1ede1;border-radius:10px;padding:12px;overflow-x:auto;margin:10px 0}
-.rules{color:var(--soft);margin:0 0 20px;padding-left:20px}.rules li{margin:4px 0}
-.days{display:grid;gap:8px;margin-top:12px}
-.days button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:52px;border:0;border-radius:12px;background:rgba(255,255,255,.12);color:var(--ink);padding:0 16px;cursor:pointer;font-weight:600}
-.days button:hover{background:rgba(255,255,255,.2)}
-.days small{color:var(--soft);font-weight:400}
-.foot{color:var(--soft);font-size:13px;margin-top:28px}
-@media(max-width:420px){.tag{padding:26px 18px 22px 46px}.share{white-space:pre-wrap;font-size:13px}}
-</style>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Archivo:wght@400;600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<div class="wrap">
-  <div class="top">
-    <div class="logo">Fair <span>Price</span></div>
-    <div class="meta" id="meta"></div>
+<header class="top">
+  <div class="top-in">
+    <a class="logo" href="#/">Fair <span>Price</span></a>
+    <nav class="nav" id="nav" aria-label="Main">
+      <a href="#/" data-r="today">Today</a>
+      <a href="#/practice" data-r="practice">Practice</a>
+      <a href="#/stats" data-r="stats">Stats</a>
+    </nav>
+    <div class="tools">
+      <span class="chip" id="streak" title="Days in a row" hidden></span>
+      <button class="chip" id="mute" aria-pressed="true" title="Sound">🔇</button>
+      <span id="account"></span>
+    </div>
   </div>
-  <main id="app" aria-live="polite"></main>
-  <p class="foot">Prototype. Every day: 3 products, real or fake, name the price.</p>
-</div>
-<script>
-{
-/* ---------------- THE SERVER ----------------
-   Products, answers, the crowd and today's attempt all live on the Fair Price API (worker/ in this repo).
-   The page only ever gets a product's answer after the player has answered it. */
-const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || location.protocol === "file:";
-const API = new URLSearchParams(location.search).get("api") || (LOCAL ? "http://localhost:8787" : "https://fair-price-api.REPLACE-ME.workers.dev");
-
-const EPOCH = Date.UTC(2026, 11, 1);
-let MAXCALL = 50, MAXPRICE = 100, LIMIT = 20;
-const $ = id => document.getElementById(id);
-const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const money = v => "$" + v.toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2});
-const cents = x => Math.max(.01, Math.round(x * 100) / 100);
-const dayDate = n => new Date(EPOCH + (n - 1) * 864e5).toLocaleDateString("en-US", {month:"short", day:"numeric", timeZone:"UTC"});
-const pricePts = (g, t) => g > 0 ? Math.round(MAXPRICE * Math.max(0, 1 - Math.abs(Math.log(g / t)) / Math.log(3))) : 0;
-function beat(reveals, total) {
-  const totals = reveals[0].botPts.map((_, b) => reveals.reduce((a, R) => a + R.botPts[b], 0));
-  return Math.round(100 * totals.reduce((a, v) => a + (v < total ? 1 : v === total ? .5 : 0), 0) / totals.length);
-}
-
-const PLAYER = "fair-price-player";
-const getPlayer = () => { try { return localStorage.getItem(PLAYER); } catch { return null; } };
-async function api(path, body) {
-  const headers = {}, id = getPlayer();
-  if (id) headers["x-player"] = id;
-  if (body) headers["content-type"] = "application/json";
-  const res = await fetch(API + path, {method: body ? "POST" : "GET", headers, body: body && JSON.stringify(body)});
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) { const e = new Error(data.error || "Something went wrong"); e.status = res.status; throw e; }
-  return data;
-}
-async function ensurePlayer() {
-  if (getPlayer()) return;
-  const {player} = await api("/api/player", {});
-  try { localStorage.setItem(PLAYER, player); } catch {}
-}
-
-/* ---------------- SAVED RESULTS (practice, and a copy of today's for the Past days list) ---------------- */
-const KEY = n => "fair-price-day-" + n;
-const load = n => { try { return JSON.parse(localStorage.getItem(KEY(n))); } catch { return null; } };
-const save = (n, v) => { try { localStorage.setItem(KEY(n), JSON.stringify(v)); } catch {} };
-
-/* ---------------- GAME ---------------- */
-let S = null, TODAY = 0, OFFSET = 0, G = null, timer = null, busy = false;
-const now = () => Date.now() + OFFSET;   // the server's clock, so the timer agrees with it
-
-function oops(e) {
-  clearInterval(timer); busy = false;
-  if (e.status === 409 && /day is over/.test(e.message)) { boot(); return; }
-  $("app").innerHTML = `<div class="tag"><div class="name">Hold on.</div><p class="desc">${esc(e.message || "Can't reach the Fair Price server.")}</p></div>
-    <button class="btn go wide" id="retry">Try again</button>`;
-  $("retry").onclick = boot;
-}
-async function boot() {
-  clearInterval(timer);
-  $("app").innerHTML = `<p class="hint">Loading today's products…</p>`;
-  try { S = await api("/api/today"); }
-  catch (e) { oops(e.message === "Failed to fetch" ? {message: "Can't reach the Fair Price server. Check your connection."} : e); return; }
-  if (S.player === null && getPlayer()) { try { localStorage.removeItem(PLAYER); } catch {} }   // the server doesn't know this id any more
-  TODAY = S.day; OFFSET = S.now - Date.now(); LIMIT = S.limit; MAXCALL = S.maxCall; MAXPRICE = S.maxPrice;
-  if (S.result) save(TODAY, S.result);
-  $("meta").innerHTML = `#${TODAY} · ${esc(dayDate(TODAY))}`;
-  home();
-}
-
-/* G.prods: what can be shown now. G.reveals[k]: the answer, filled in once product k is answered (practice has them all up front). */
-function startToday() {
-  G = {n: TODAY, prods: S.products, reveals: [], i: 0, calls: [], guesses: [], pts: [], t0: null, practice: false};
-  const steps = S.steps || [];
-  for (const [k, s] of steps.entries()) {
-    if (!s) break;
-    G.i = k; G.calls[k] = s.call;
-    if (s.reveal) { G.reveals[k] = s.reveal; G.guesses[k] = s.guess; G.pts[k] = s.pts; }
-    else G.t0 = s.startedAt;
-  }
-  if (S.result) { showEnd(TODAY, S.result, false, G.reveals); return; }
-  const k = G.i, s = steps[k];
-  if (s && s.reveal) { if (k === G.prods.length - 1) finish(); else { G.i++; showCall(); } }   // last answer was in; move on
-  else if (s && now() - s.startedAt < LIMIT * 1000) showPrice();
-  else if (s) submit(true);   // the clock kept running while the page was closed
-  else showCall();
-}
-async function startPractice(n) {
-  $("app").innerHTML = `<p class="hint">Loading day #${n}…</p>`;
-  let d;
-  try { d = await api("/api/day/" + n); } catch (e) { oops(e); return; }
-  G = {n, prods: d.reveals, reveals: d.reveals, i: 0, calls: [], guesses: [], pts: [], t0: null, practice: true};
-  showCall();
-}
-function pips() { return `<div class="bar"><div class="pips">${G.prods.map((_, k) => `<i class="${k <= G.i ? "on" : ""}"></i>`).join("")}</div><span>${G.practice ? "Practice · day #" + G.n + " · " : ""}Score ${G.pts.reduce((a, b) => a + (b ? b.total : 0), 0)}</span></div>`; }
-function tag(p, extra = "", stamp = "") {
-  return `<div class="tag">${stamp}<div class="kicker">Product ${G.i + 1} of ${G.prods.length}</div><div class="name">${esc(p.name)}</div><p class="desc">${esc(p.desc)}</p>${extra}</div>`;
-}
-function showCall() {
-  const p = G.prods[G.i];
-  $("app").innerHTML = pips() + tag(p) + `<p class="q">Does this really exist?</p>
-    <div class="row"><button class="btn" id="yes">It's real</button><button class="btn" id="no">It's fake</button></div>`;
-  const pick = async c => {
-    if (busy) return;
-    if (G.practice) { G.calls[G.i] = c; G.t0 = now(); showPrice(); return; }
-    busy = true;
-    try { await ensurePlayer(); const r = await api("/api/call", {day: G.n, idx: G.i, call: c}); G.calls[G.i] = r.call; G.t0 = r.startedAt; }
-    catch (e) { oops(e); return; }
-    busy = false; showPrice();
-  };
-  $("yes").onclick = () => pick(true);
-  $("no").onclick = () => pick(false);
-  $("yes").focus();
-}
-function showPrice() {
-  const p = G.prods[G.i];
-  $("app").innerHTML = pips() + tag(p) + `<p class="q">What's the price?</p>
-    <p class="hint">${G.calls[G.i] ? "You said real: guess what it really costs." : "You said fake: guess what everyone else will say."} If you're wrong, you're scored against the other one.</p>
-    <form id="f"><label class="price"><b>$</b><input id="g" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-label="Your price in dollars"></label>
-    <div class="timer" id="tm"><i id="ti"></i></div><p class="err" id="err"></p>
-    <button class="btn go wide" type="submit">Lock it in</button></form>`;
-  $("g").focus();
-  const t0 = G.t0;
-  clearInterval(timer);
-  timer = setInterval(() => {
-    const left = Math.max(0, LIMIT - (now() - t0) / 1000);
-    $("ti").style.width = (left / LIMIT * 100) + "%";
-    $("tm").classList.toggle("low", left < 5);
-    if (!left) submit(true);
-  }, 100);
-  $("f").onsubmit = e => { e.preventDefault(); submit(false); };
-}
-const parse = s => { const v = parseFloat(String(s).replace(/[$,\s]/g, "")); return isFinite(v) && v > 0 && v < 1e6 ? cents(v) : null; };
-async function submit(timeUp) {
-  if (busy) return;
-  const g = $("g") ? parse($("g").value) : null;   // when time runs out, a price already typed still counts
-  if (!g && !timeUp) { $("err").textContent = "Type a price, like 12.49"; return; }
-  clearInterval(timer);
-  if (G.practice) {
-    const R = G.reveals[G.i], call = G.calls[G.i] === R.real ? MAXCALL : 0, price = g ? pricePts(g, R.target) : 0;
-    G.guesses[G.i] = g; G.pts[G.i] = {call, price, total: call + price, timeUp: !g};
-  } else {
-    busy = true;
-    try { const r = await api("/api/answer", {day: G.n, idx: G.i, guess: timeUp ? null : g});
-      G.guesses[G.i] = r.guess; G.pts[G.i] = r.pts; G.reveals[G.i] = r.reveal; if (r.result) G.result = r.result; }
-    catch (e) { if (e.status === 409 && /Already answered/.test(e.message)) { boot(); return; } oops(e); return; }
-    busy = false;
-  }
-  showReveal(G.reveals[G.i]);
-}
-function strip(R, g) {
-  const t = R.target, lo = t / 6, hi = t * 6, pos = v => Math.min(98, Math.max(2, 50 + 50 * Math.log(v / t) / Math.log(hi / t)));
-  const dots = R.guesses.map((v, k) => `<i class="d" style="left:${pos(v)}%;top:${18 + (k * 37 % 46)}px"></i>`).join("");
-  const mk = (v, cls, label) => `<i class="m ${cls}${pos(v) > 70 ? " flip" : ""}" style="left:${pos(v)}%"><span>${label}</span></i>`;
-  return `<div class="strip" aria-hidden="true">${dots}${mk(t, "t", (R.real ? "real " : "crowd ") + money(t))}${g ? mk(g, "u", "you " + money(g)) : ""}</div>
-    <p class="small">Each dot is another player's guess.</p>`;
-}
-function showReveal(R) {
-  const g = G.guesses[G.i], s = G.pts[G.i];
-  const body = R.real
-    ? `<div class="l"><span>Real price</span><b class="big">${money(R.price)}</b></div>
-       <div class="l"><span>What everyone else guessed</span><b>${money(R.cp.price)}</b></div>
-       <a href="${esc(R.link)}" target="_blank" rel="noopener">See it at ${esc(R.store)}</a>`
-    : `<div class="l"><span>Crowd price</span><b class="big">${money(R.cp.price)}</b></div>
-       <div class="l small"><span>Middle guess ${money(R.cp.median)} · Average without extremes ${money(R.cp.mean)} · Most common ${money(R.cp.mode)}</span></div>`;
-  const extra = `<div class="res">${body}${strip(R, g)}
-     <div class="l"><span>${R.saidReal}% of players said real</span><b>${G.calls[G.i] === R.real ? "You called it" : "You got fooled"}</b></div></div>`;
-  const last = G.i === G.prods.length - 1;
-  $("app").innerHTML = pips() + tag(R, extra, `<div class="stamp ${R.real ? "real" : "fake"}">${R.real ? "REAL" : "FAKE"}</div>`) +
-    `<div class="pts"><span>${s.timeUp ? "Time's up · " : "You said " + money(g) + " · "}call +${s.call} · price +${s.price}</span><span>+${s.total}</span></div><br>
-     <button class="btn go wide" id="next">${last ? "See your score" : "Next product"}</button>`;
-  $("next").onclick = () => { if (last) finish(); else { G.i++; G.t0 = null; showCall(); } };
-  $("next").focus();
-}
-async function finish() {
-  let result;
-  if (G.practice) {
-    const total = G.pts.reduce((a, b) => a + b.total, 0);
-    result = {calls: G.calls, guesses: G.guesses, pts: G.pts, total, beat: beat(G.reveals, total)};
-  } else {
-    result = G.result;
-    if (!result) { await boot(); return; }   // the server works it out; fetch it again
-    S.result = result;
-    S.steps = G.reveals.map((R, k) => ({call: G.calls[k], guess: G.guesses[k], pts: G.pts[k], reveal: R}));
-  }
-  save(G.n, result);
-  showEnd(G.n, result, G.practice, G.reveals);
-}
-function shareText(n, r, prods) {
-  const sq = s => s.price >= 80 ? "🟩" : s.price >= 40 ? "🟨" : "🟥";
-  return `Fair Price #${n}\n${r.pts.map(s => (s.call ? "✅" : "❌") + sq(s)).join(" ")}\n${r.total}/${prods.length * (MAXCALL + MAXPRICE)} · beat ${r.beat}% of players`;
-}
-function showEnd(n, r, practice, reveals) {
-  const text = shareText(n, r, reveals);
-  $("app").innerHTML = `<div class="tag"><div class="kicker">${(practice ? "Practice · " : "") + "Fair Price #" + n + " · " + esc(dayDate(n))}</div>
-    <div class="name">${r.total} points</div><p class="desc">You beat ${r.beat}% of players${practice ? "" : " today"}.</p>
-    <div class="sum">${reveals.map((p, k) => `<div><span>${esc(p.name)} <span class="small">· ${p.real ? "real" : "fake"} · you said ${r.guesses[k] ? money(r.guesses[k]) : "nothing"}</span></span><b>+${r.pts[k].total}</b></div>`).join("")}</div>
-    <div class="share" id="sh">${esc(text)}</div>
-    <button class="btn go wide" id="cp">Copy result</button></div>
-    <div class="row">${practice ? `<button class="btn" id="again">Play again</button>` : `<button class="btn" id="home">Home</button>`}<button class="btn" id="arc">Past days</button></div>`;
-  $("cp").onclick = async () => {
-    try { await navigator.clipboard.writeText(text); $("cp").textContent = "Copied"; }
-    catch { const rg = document.createRange(); rg.selectNodeContents($("sh")); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(rg); $("cp").textContent = "Selected: copy it now"; }
-  };
-  if (practice) $("again").onclick = () => startPractice(n); else $("home").onclick = home;
-  $("arc").onclick = archive;
-}
-const inProgress = () => !S.result && (S.steps || []).some(Boolean);
-function archive() {
-  clearInterval(timer);
-  const days = [];
-  for (let n = TODAY; n >= 1; n--) days.push(n);
-  $("app").innerHTML = `<p class="q">Past days</p><p class="hint">Practice as much as you like. Only today counts.</p>
-    <div class="days">${days.map(n => { const r = n === TODAY ? S.result : load(n); return `<button data-n="${n}"><span>#${n} · ${esc(dayDate(n))}${n === TODAY ? " · today" : ""}</span><small>${r ? r.total + " pts" : n === TODAY && inProgress() ? "in progress" : "not played"}</small></button>`; }).join("")}</div>
-    <br><button class="link" id="back">Back</button>`;
-  document.querySelectorAll(".days button").forEach(b => b.onclick = () => { const n = +b.dataset.n;
-    if (n === TODAY) startToday(); else startPractice(n); });
-  $("back").onclick = home;
-}
-function home() {
-  clearInterval(timer);
-  if (S.result) { showEnd(TODAY, S.result, false, S.steps.map(s => s.reveal)); return; }
-  $("app").innerHTML = `<div class="tag"><div class="kicker">Today · #${TODAY}</div><div class="name">Real or fake? Then name the price.</div>
-    <p class="desc">Three strange products. Some you can actually buy. Some we made up.</p></div>
-    <ol class="rules">
-      <li>Call it: real or fake. Right call: +${MAXCALL}.</li>
-      <li>Name a price in ${LIMIT} seconds. Real products: get close to the real price. Fake ones: get close to what everyone else said.</li>
-      <li>Up to +${MAXPRICE} for the price. One go per day.</li>
-    </ol>
-    <button class="btn go wide" id="play">${inProgress() ? "Continue today's game" : "Play today's products"}</button><br>
-    <button class="link" id="arc">Practice on past days</button>`;
-  $("play").onclick = startToday;
-  $("arc").onclick = archive;
-}
-boot();
-}
-</script>
+</header>
+<main class="page" id="app" aria-live="polite"></main>
+<footer class="foot">Fair Price: 5 strange products a day. Real products link to the store that sells them; no affiliation with any store or brand. Pictures: Fluent Emoji by Microsoft (MIT).</footer>
+<script src="js/app.js"></script>
 </body>
 </html>
