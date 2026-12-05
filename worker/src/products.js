@@ -11,6 +11,8 @@
           scheduled keep their products: never renumber a batch or remove a product that has been played. */
 import { BATCH1 } from "./products-batch1.js";
 import { BATCH2 } from "./products-batch2.js";
+import { BATCH3 } from "./products-batch3.js";
+import { BATCH4 } from "./products-batch4.js";
 
 export const PRODUCTS = [
   /* ---------------- real, everyday ---------------- */
@@ -83,4 +85,6 @@ export const PRODUCTS = [
   {id:"snoretent", big:true, real:false, name:"Snoring Tent", desc:"A soundproof tent that fits over one side of a double bed, so you can't hear a snoring partner.", base:300, fool:.5, pic:["26fa","1f634"], checked:"2026-12-05"},
   ...BATCH1.map(p => ({...p, batch: 1})),   // each new batch gets the next number, so it only fills days after the last one
   ...BATCH2.map(p => ({...p, batch: 2})),
+  ...BATCH3.map(p => ({...p, batch: 3})),
+  ...BATCH4.map(p => ({...p, batch: 4})),
 ];
