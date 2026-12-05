@@ -190,7 +190,7 @@ It uses the same product pool and the same humour. The best pitches go to the Pi
 | # | Work | Rough size |
 |---|---|---|
 | 1 | ~~Stage 0 fixes: remove "Play all", lock future days, save progress mid-game~~ (done 5 Dec 2026) | small |
-| 2 | Backend + real crowd + one attempt per day | medium |
+| 2 | Backend + real crowd + one attempt per day (answers on the server, one attempt per day and UTC days done 5 Dec 2026; real crowd still to do) | medium |
 | 3 | New rules: 5 products, confidence bet, slider, Big Ticket | medium |
 | 4 | Pictures for all products + new card design | medium (mostly content) |
 | 5 | The reveal animation, sound, vibration | medium |

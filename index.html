@@ -89,129 +89,112 @@ button,input{font:inherit}
 </div>
 <script>
 {
-/* ---------------- PRODUCTS ----------------
-   Researched 2026-12-05. Every "real" product was found on sale with the price below;
-   every "fake" was searched for and no product like it turned up.
-   real: price = what one named store charges (USD), link = that store's page.
-   base = what the crowd (bots) think it costs. fool = share of bots who say "real". */
-const PRODUCTS = [
-  {id:"banana",  real:true,  name:"Banana Slicer", desc:"A yellow plastic comb that slices a whole banana into even rounds in one press.", price:8.95, store:"Target", link:"https://www.target.com/p/hutzler-571-banana-slicer-yellow/-/A-91030921", base:7, fool:.45},
-  {id:"pickle",  real:true,  name:"Yodelling Pickle", desc:"Press the button and this plastic pickle yodels at you. That's all it does.", price:14.95, store:"The Vermont Country Store", link:"https://www.vermontcountrystore.com/yodeling-pickle/product/56844", base:9, fool:.35},
-  {id:"putter",  real:true,  name:"Potty Putter", desc:"A mini putting green that wraps around the base of your toilet, with a putter and a ball.", price:12.99, store:"Amazon", link:"https://www.amazon.com/s?k=potty+putter+toilet+golf", base:15, fool:.6},
-  {id:"mop",     real:true,  name:"Baby Mop Onesie", desc:"A baby onesie with mop fringe on the arms and legs, so crawling cleans the floor.", price:9.99, store:"Walmart", link:"https://www.walmart.com/ip/Coerni-Cute-Baby-Mop-Onesie-Funny-Long-Sleeve-Letter-Printed-Romper-One-Piece-Clothes-Perfect-for-a-Crawling-Baby/9689006960", base:18, fool:.4},
-  {id:"ostrich", real:true,  name:"Ostrich Pillow", desc:"A padded hood that covers your whole head, with holes for your nose and mouth, for napping anywhere.", price:99.00, store:"Ostrichpillow", link:"https://ostrichpillow.com/products/ostrichpillow-original", base:35, fool:.4},
-  {id:"hammock", real:true,  name:"Desk Foot Hammock", desc:"A tiny hammock that hangs under your desk so your feet can relax during meetings.", price:13.00, store:"Walmart", link:"https://www.walmart.com/c/kp/office-hammock", base:20, fool:.6},
-  {id:"dogbrella",real:true, name:"Dog Umbrella", desc:"An umbrella that clips onto the leash, so your dog stays dry on walks.", price:16.99, store:"PetSmart", link:"https://www.petsmart.com/dog/collars-harnesses-and-leashes/leashes/pet-life-pour-protection-leash-holder-pet-umbrella-5227326.html", base:18, fool:.55},
-  {id:"scizza",  real:true,  name:"Pizza Scissors", desc:"Scissors with a built-in spatula blade that cuts a slice and serves it in one move.", price:34.95, store:"Target", link:"https://www.target.com/p/dreamfarm-scizza-pizza-scissors-safe-for-non-stick-and-pizza-stone/-/A-92300560", base:15, fool:.65},
-  {id:"petrock", real:true,  name:"Pet Rock", desc:"A rock, in a box, with an official manual on how to care for your rock.", price:9.99, store:"Paper Source", link:"https://www.papersource.com/products/original-classic-pet-rock-0810010992628", base:6, fool:.5},
-  {id:"beard",   real:true,  name:"Beard Bib", desc:"A cape that suction-cups to your mirror and catches every hair while you trim your beard.", price:9.99, store:"eBay", link:"https://ebay.com/itm/315049833619", base:22, fool:.6},
-  {id:"stirmug", real:true,  name:"Self-Stirring Mug", desc:"Press a button on the handle and a tiny propeller in the bottom stirs your coffee.", price:12.99, store:"Walmart", link:"https://www.walmart.com/ip/Self-Stirring-Coffee-Mug-Automatic-Magnetic-Stirring-Cup-Self-Stirring-Mug-Lid-Rechargeable-Electric-Speed-Mixing-Cup-Milk-Tea-Office-Travel-Home-Cof/14305874837", base:20, fool:.65},
-  {id:"humanbed",real:true,  name:"Dog Bed for Humans", desc:"A giant fluffy dog bed sized for an adult person, for naps on the floor.", price:399.00, store:"Amazon", link:"https://www.amazon.com/s?k=plufl+human+dog+bed", base:120, fool:.5},
-  {id:"showermic",real:true, name:"Karaoke Shower Head", desc:"A shower head with a removable waterproof Bluetooth speaker you can sing into.", price:72.00, store:"A Novel Store (CA$99.99)", link:"https://www.anovelstore.com/products/showerhead-karaoke-speaker", base:39, fool:.5},
-  {id:"gpssock", real:false, name:"GPS Socks", desc:"Each sock has a tiny tracker, so the app tells you exactly where the missing one went.", base:29, fool:.45},
-  {id:"shoehorn",real:false, name:"Cat Shoehorn", desc:"A tiny shoehorn for getting your cat into little boots. Boots not included.", base:9, fool:.2},
-  {id:"roast",   real:false, name:"Roasting Smoke Detector", desc:"A smoke detector that insults your cooking out loud whenever it goes off.", base:35, fool:.45},
-  {id:"mirrors", real:false, name:"Sneaker Rear-View Mirrors", desc:"Two little mirrors that clip onto your shoes so you can see who's walking behind you.", base:12, fool:.35},
-  {id:"grapes",  real:false, name:"Monogrammed Grapes", desc:"A bunch of grapes, each one laser-engraved with your initials.", base:18, fool:.3},
-  {id:"clips",   real:false, name:"Bread Clip Club", desc:"A monthly box of 50 bread-bag clips in seasonal colours.", base:8, fool:.35},
-  {id:"popcorn", real:false, name:"Silent Popcorn", desc:"Kernels bred to pop without a sound, for snacking during movies.", base:6, fool:.3},
-  {id:"squat",   real:false, name:"Squat Lock Fridge", desc:"A fridge lock that only opens once its camera counts you doing 20 squats.", base:60, fool:.4},
-  {id:"tux",     real:false, name:"Goldfish Tuxedo", desc:"A tiny waterproof tuxedo that fits a goldfish, for formal occasions.", base:12, fool:.2},
-  {id:"duck",    real:false, name:"Email Rubber Duck", desc:"A bath duck with a tiny screen that shows your unread emails.", base:25, fool:.2},
-  {id:"spraysock",real:false,name:"Spray-On Socks", desc:"Socks in a can: spray your feet, wait two minutes, walk.", base:15, fool:.3},
-  {id:"onesock", real:false, name:"One Sock a Month", desc:"A subscription that mails you one random sock a month to replace the one you lost.", base:7, fool:.4},
-  {id:"seatbelt",real:false, name:"Sofa Seatbelt", desc:"A lap belt that bolts onto your couch, so you stay put during scary movies.", base:25, fool:.3},
-  {id:"spaghetti",real:false,name:"Spaghetti Sorter", desc:"Drop in a handful of dry spaghetti and it lines every strand up from shortest to longest.", base:30, fool:.25},
-  {id:"grocery", real:false, name:"Stranger's Grocery List", desc:"A weekly subscription: every Monday you get a real grocery list a stranger threw away.", base:5, fool:.3}
-];
+/* ---------------- THE SERVER ----------------
+   Products, answers, the crowd and today's attempt all live on the Fair Price API (worker/ in this repo).
+   The page only ever gets a product's answer after the player has answered it. */
+const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || location.protocol === "file:";
+const API = new URLSearchParams(location.search).get("api") || (LOCAL ? "http://localhost:8787" : "https://fair-price-api.REPLACE-ME.workers.dev");
 
-const EPOCH = new Date(2026, 11, 1);
-const MAXCALL = 50, MAXPRICE = 100, LIMIT = 20;
+const EPOCH = Date.UTC(2026, 11, 1);
+let MAXCALL = 50, MAXPRICE = 100, LIMIT = 20;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money = v => "$" + v.toLocaleString("en-US", {minimumFractionDigits:2, maximumFractionDigits:2});
-
-function dayNum(d = new Date()) {
-  const m = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  return Math.round((m - EPOCH) / 864e5) + 1;
-}
-function dayDate(n) { const d = new Date(EPOCH); d.setDate(d.getDate() + n - 1); return d.toLocaleDateString("en-US", {month:"short", day:"numeric"}); }
-function hash(s) { let h = 1779033703 ^ s.length; for (let i = 0; i < s.length; i++) { h = Math.imul(h ^ s.charCodeAt(i), 3432918353); h = h << 13 | h >>> 19; } return h >>> 0; }
-function rng(seed) { let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-function gauss(r) { let u = 0; while (!u) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); }
 const cents = x => Math.max(.01, Math.round(x * 100) / 100);
-
-const ORDER = (() => { const r = rng(hash("fair-price-pool")); const a = PRODUCTS.map((_, i) => i);
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; })();
-const dayProducts = n => [0, 1, 2].map(k => PRODUCTS[ORDER[((n - 1) * 3 + k) % PRODUCTS.length]]);
-
-/* ---------------- THE CROWD: 30 scripted players per product ---------------- */
-const NICE = [1,2,3,4.99,5,7.99,9.99,10,12,14.99,15,19.99,20,24.99,25,29.99,30,39.99,40,49.99,50,75,79.99,99,99.99,100,149,150,199,200,249,250,299,300,499,500,999,1000];
-const snap = x => NICE.reduce((b, v) => Math.abs(Math.log(v / x)) < Math.abs(Math.log(b / x)) ? v : b, NICE[0]);
-function crowd(p) {
-  const r = rng(hash(p.id)), b = p.base, out = [];
-  for (let i = 0; i < 30; i++) {
-    let g;
-    if (i < 15) { g = b * Math.exp(gauss(r) * .3); const e = r(); g = e < .4 ? Math.floor(g) + .99 : e < .7 ? Math.max(1, Math.round(g)) : g; } // normal guessers
-    else if (i < 23) g = snap(b * Math.exp(gauss(r) * .35));          // round-number lovers
-    else if (i < 27) g = b * (.3 + r() * .3);                           // lowballers
-    else if (i < 29) g = b * (1.8 + r() * 1.2);                         // big spenders
-    else g = r() < .5 ? (r() < .5 ? .01 : b * 40) : b * Math.exp(gauss(r) * .3); // the troll
-    out.push({g: cents(g), real: r() < p.fool});
-  }
-  return out;
-}
-function crowdPrice(list) {
-  const s = [...list].sort((a, b) => a - b), n = s.length;
-  const median = n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2;
-  const cut = Math.floor(n * .1), mid = s.slice(cut, n - cut);
-  const mean = mid.reduce((a, b) => a + b, 0) / mid.length;
-  const counts = new Map();
-  for (const v of s) { const k = Number(v.toPrecision(2)); counts.set(k, (counts.get(k) || 0) + 1); }
-  let mode = median, best = 0;
-  for (const [k, c] of counts) if (c > best || (c === best && Math.abs(k - median) < Math.abs(mode - median))) { best = c; mode = k; }
-  return {median: cents(median), mean: cents(mean), mode: cents(mode), price: cents((median + mean + mode) / 3)};
-}
+const dayDate = n => new Date(EPOCH + (n - 1) * 864e5).toLocaleDateString("en-US", {month:"short", day:"numeric", timeZone:"UTC"});
 const pricePts = (g, t) => g > 0 ? Math.round(MAXPRICE * Math.max(0, 1 - Math.abs(Math.log(g / t)) / Math.log(3))) : 0;
-function info(p) {
-  const bots = crowd(p), cp = crowdPrice(bots.map(b => b.g));
-  return {bots, cp, target: p.real ? p.price : cp.price, saidReal: Math.round(100 * bots.filter(b => b.real).length / bots.length)};
+function beat(reveals, total) {
+  const totals = reveals[0].botPts.map((_, b) => reveals.reduce((a, R) => a + R.botPts[b], 0));
+  return Math.round(100 * totals.reduce((a, v) => a + (v < total ? 1 : v === total ? .5 : 0), 0) / totals.length);
 }
 
-/* ---------------- SAVED RESULTS ---------------- */
+const PLAYER = "fair-price-player";
+const getPlayer = () => { try { return localStorage.getItem(PLAYER); } catch { return null; } };
+async function api(path, body) {
+  const headers = {}, id = getPlayer();
+  if (id) headers["x-player"] = id;
+  if (body) headers["content-type"] = "application/json";
+  const res = await fetch(API + path, {method: body ? "POST" : "GET", headers, body: body && JSON.stringify(body)});
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) { const e = new Error(data.error || "Something went wrong"); e.status = res.status; throw e; }
+  return data;
+}
+async function ensurePlayer() {
+  if (getPlayer()) return;
+  const {player} = await api("/api/player", {});
+  try { localStorage.setItem(PLAYER, player); } catch {}
+}
+
+/* ---------------- SAVED RESULTS (practice, and a copy of today's for the Past days list) ---------------- */
 const KEY = n => "fair-price-day-" + n;
 const load = n => { try { return JSON.parse(localStorage.getItem(KEY(n))); } catch { return null; } };
 const save = (n, v) => { try { localStorage.setItem(KEY(n), JSON.stringify(v)); } catch {} };
-/* Today's game in progress, saved after every step so a refresh continues it instead of restarting it. */
-const PKEY = n => "fair-price-progress-" + n;
-const loadProg = n => { try { return JSON.parse(localStorage.getItem(PKEY(n))); } catch { return null; } };
-function persist(phase) {
-  if (!G || G.practice) return;
-  G.phase = phase;
-  try { localStorage.setItem(PKEY(G.n), JSON.stringify({i: G.i, calls: G.calls, guesses: G.guesses, pts: G.pts, t0: G.t0, phase})); } catch {}
-}
-const clearProg = n => { try { localStorage.removeItem(PKEY(n)); } catch {} };
 
 /* ---------------- GAME ---------------- */
-const TODAY = dayNum();
-let G = null, timer = null;
-$("meta").innerHTML = `#${TODAY} · ${esc(dayDate(TODAY))}`;
+let S = null, TODAY = 0, OFFSET = 0, G = null, timer = null, busy = false;
+const now = () => Date.now() + OFFSET;   // the server's clock, so the timer agrees with it
 
-function start(n) {
-  G = {n, prods: dayProducts(n), i: 0, calls: [], guesses: [], pts: [], t0: null, practice: n !== TODAY};
+function oops(e) {
+  clearInterval(timer); busy = false;
+  if (e.status === 409 && /day is over/.test(e.message)) { boot(); return; }
+  $("app").innerHTML = `<div class="tag"><div class="name">Hold on.</div><p class="desc">${esc(e.message || "Can't reach the Fair Price server.")}</p></div>
+    <button class="btn go wide" id="retry">Try again</button>`;
+  $("retry").onclick = boot;
+}
+async function boot() {
+  clearInterval(timer);
+  $("app").innerHTML = `<p class="hint">Loading today's products…</p>`;
+  try { S = await api("/api/today"); }
+  catch (e) { oops(e.message === "Failed to fetch" ? {message: "Can't reach the Fair Price server. Check your connection."} : e); return; }
+  if (S.player === null && getPlayer()) { try { localStorage.removeItem(PLAYER); } catch {} }   // the server doesn't know this id any more
+  TODAY = S.day; OFFSET = S.now - Date.now(); LIMIT = S.limit; MAXCALL = S.maxCall; MAXPRICE = S.maxPrice;
+  if (S.result) save(TODAY, S.result);
+  $("meta").innerHTML = `#${TODAY} · ${esc(dayDate(TODAY))}`;
+  home();
+}
+
+/* G.prods: what can be shown now. G.reveals[k]: the answer, filled in once product k is answered (practice has them all up front). */
+function startToday() {
+  G = {n: TODAY, prods: S.products, reveals: [], i: 0, calls: [], guesses: [], pts: [], t0: null, practice: false};
+  const steps = S.steps || [];
+  for (const [k, s] of steps.entries()) {
+    if (!s) break;
+    G.i = k; G.calls[k] = s.call;
+    if (s.reveal) { G.reveals[k] = s.reveal; G.guesses[k] = s.guess; G.pts[k] = s.pts; }
+    else G.t0 = s.startedAt;
+  }
+  if (S.result) { showEnd(TODAY, S.result, false, G.reveals); return; }
+  const k = G.i, s = steps[k];
+  if (s && s.reveal) { if (k === G.prods.length - 1) finish(); else { G.i++; showCall(); } }   // last answer was in; move on
+  else if (s && now() - s.startedAt < LIMIT * 1000) showPrice();
+  else if (s) submit(true);   // the clock kept running while the page was closed
+  else showCall();
+}
+async function startPractice(n) {
+  $("app").innerHTML = `<p class="hint">Loading day #${n}…</p>`;
+  let d;
+  try { d = await api("/api/day/" + n); } catch (e) { oops(e); return; }
+  G = {n, prods: d.reveals, reveals: d.reveals, i: 0, calls: [], guesses: [], pts: [], t0: null, practice: true};
   showCall();
 }
-function pips() { return `<div class="bar">${G.prods.length > 5 ? `<span>${G.i + 1} / ${G.prods.length}</span>` : `<div class="pips">${G.prods.map((_, k) => `<i class="${k <= G.i ? "on" : ""}"></i>`).join("")}</div>`}<span>${G.n === 0 ? "All products · " : G.practice ? "Practice · day #" + G.n + " · " : ""}Score ${G.pts.reduce((a, b) => a + b.total, 0)}</span></div>`; }
+function pips() { return `<div class="bar"><div class="pips">${G.prods.map((_, k) => `<i class="${k <= G.i ? "on" : ""}"></i>`).join("")}</div><span>${G.practice ? "Practice · day #" + G.n + " · " : ""}Score ${G.pts.reduce((a, b) => a + (b ? b.total : 0), 0)}</span></div>`; }
 function tag(p, extra = "", stamp = "") {
   return `<div class="tag">${stamp}<div class="kicker">Product ${G.i + 1} of ${G.prods.length}</div><div class="name">${esc(p.name)}</div><p class="desc">${esc(p.desc)}</p>${extra}</div>`;
 }
 function showCall() {
   const p = G.prods[G.i];
-  persist("call");
   $("app").innerHTML = pips() + tag(p) + `<p class="q">Does this really exist?</p>
     <div class="row"><button class="btn" id="yes">It's real</button><button class="btn" id="no">It's fake</button></div>`;
-  $("yes").onclick = () => { G.calls[G.i] = true; G.t0 = Date.now(); showPrice(); };
-  $("no").onclick = () => { G.calls[G.i] = false; G.t0 = Date.now(); showPrice(); };
+  const pick = async c => {
+    if (busy) return;
+    if (G.practice) { G.calls[G.i] = c; G.t0 = now(); showPrice(); return; }
+    busy = true;
+    try { await ensurePlayer(); const r = await api("/api/call", {day: G.n, idx: G.i, call: c}); G.calls[G.i] = r.call; G.t0 = r.startedAt; }
+    catch (e) { oops(e); return; }
+    busy = false; showPrice();
+  };
+  $("yes").onclick = () => pick(true);
+  $("no").onclick = () => pick(false);
   $("yes").focus();
 }
 function showPrice() {
@@ -222,11 +205,10 @@ function showPrice() {
     <div class="timer" id="tm"><i id="ti"></i></div><p class="err" id="err"></p>
     <button class="btn go wide" type="submit">Lock it in</button></form>`;
   $("g").focus();
-  persist("price");
   const t0 = G.t0;
   clearInterval(timer);
   timer = setInterval(() => {
-    const left = Math.max(0, LIMIT - (Date.now() - t0) / 1000);
+    const left = Math.max(0, LIMIT - (now() - t0) / 1000);
     $("ti").style.width = (left / LIMIT * 100) + "%";
     $("tm").classList.toggle("low", left < 5);
     if (!left) submit(true);
@@ -234,61 +216,70 @@ function showPrice() {
   $("f").onsubmit = e => { e.preventDefault(); submit(false); };
 }
 const parse = s => { const v = parseFloat(String(s).replace(/[$,\s]/g, "")); return isFinite(v) && v > 0 && v < 1e6 ? cents(v) : null; };
-function submit(timeUp) {
-  const g = timeUp && !$("g") ? null : parse($("g").value);
+async function submit(timeUp) {
+  if (busy) return;
+  const g = $("g") ? parse($("g").value) : null;   // when time runs out, a price already typed still counts
   if (!g && !timeUp) { $("err").textContent = "Type a price, like 12.49"; return; }
   clearInterval(timer);
-  const p = G.prods[G.i], I = info(p);
-  const call = G.calls[G.i] === p.real ? MAXCALL : 0, price = g ? pricePts(g, I.target) : 0;
-  G.guesses[G.i] = g; G.pts[G.i] = {call, price, total: call + price, timeUp: !g};
-  persist("reveal");
-  showReveal(I);
+  if (G.practice) {
+    const R = G.reveals[G.i], call = G.calls[G.i] === R.real ? MAXCALL : 0, price = g ? pricePts(g, R.target) : 0;
+    G.guesses[G.i] = g; G.pts[G.i] = {call, price, total: call + price, timeUp: !g};
+  } else {
+    busy = true;
+    try { const r = await api("/api/answer", {day: G.n, idx: G.i, guess: timeUp ? null : g});
+      G.guesses[G.i] = r.guess; G.pts[G.i] = r.pts; G.reveals[G.i] = r.reveal; if (r.result) G.result = r.result; }
+    catch (e) { if (e.status === 409 && /Already answered/.test(e.message)) { boot(); return; } oops(e); return; }
+    busy = false;
+  }
+  showReveal(G.reveals[G.i]);
 }
-function strip(I, g) {
-  const t = I.target, lo = t / 6, hi = t * 6, pos = v => Math.min(98, Math.max(2, 50 + 50 * Math.log(v / t) / Math.log(hi / t)));
-  const dots = I.bots.map((b, k) => `<i class="d" style="left:${pos(b.g)}%;top:${18 + (k * 37 % 46)}px"></i>`).join("");
+function strip(R, g) {
+  const t = R.target, lo = t / 6, hi = t * 6, pos = v => Math.min(98, Math.max(2, 50 + 50 * Math.log(v / t) / Math.log(hi / t)));
+  const dots = R.guesses.map((v, k) => `<i class="d" style="left:${pos(v)}%;top:${18 + (k * 37 % 46)}px"></i>`).join("");
   const mk = (v, cls, label) => `<i class="m ${cls}${pos(v) > 70 ? " flip" : ""}" style="left:${pos(v)}%"><span>${label}</span></i>`;
-  return `<div class="strip" aria-hidden="true">${dots}${mk(t, "t", (G.prods[G.i].real ? "real " : "crowd ") + money(t))}${g ? mk(g, "u", "you " + money(g)) : ""}</div>
+  return `<div class="strip" aria-hidden="true">${dots}${mk(t, "t", (R.real ? "real " : "crowd ") + money(t))}${g ? mk(g, "u", "you " + money(g)) : ""}</div>
     <p class="small">Each dot is another player's guess.</p>`;
 }
-function showReveal(I) {
-  const p = G.prods[G.i], g = G.guesses[G.i], s = G.pts[G.i];
-  const body = p.real
-    ? `<div class="l"><span>Real price</span><b class="big">${money(p.price)}</b></div>
-       <div class="l"><span>What everyone else guessed</span><b>${money(I.cp.price)}</b></div>
-       <a href="${esc(p.link)}" target="_blank" rel="noopener">See it at ${esc(p.store)}</a>`
-    : `<div class="l"><span>Crowd price</span><b class="big">${money(I.cp.price)}</b></div>
-       <div class="l small"><span>Middle guess ${money(I.cp.median)} · Average without extremes ${money(I.cp.mean)} · Most common ${money(I.cp.mode)}</span></div>`;
-  const extra = `<div class="res">${body}${strip(I, g)}
-     <div class="l"><span>${I.saidReal}% of players said real</span><b>${G.calls[G.i] === p.real ? "You called it" : "You got fooled"}</b></div></div>`;
+function showReveal(R) {
+  const g = G.guesses[G.i], s = G.pts[G.i];
+  const body = R.real
+    ? `<div class="l"><span>Real price</span><b class="big">${money(R.price)}</b></div>
+       <div class="l"><span>What everyone else guessed</span><b>${money(R.cp.price)}</b></div>
+       <a href="${esc(R.link)}" target="_blank" rel="noopener">See it at ${esc(R.store)}</a>`
+    : `<div class="l"><span>Crowd price</span><b class="big">${money(R.cp.price)}</b></div>
+       <div class="l small"><span>Middle guess ${money(R.cp.median)} · Average without extremes ${money(R.cp.mean)} · Most common ${money(R.cp.mode)}</span></div>`;
+  const extra = `<div class="res">${body}${strip(R, g)}
+     <div class="l"><span>${R.saidReal}% of players said real</span><b>${G.calls[G.i] === R.real ? "You called it" : "You got fooled"}</b></div></div>`;
   const last = G.i === G.prods.length - 1;
-  $("app").innerHTML = pips() + tag(p, extra, `<div class="stamp ${p.real ? "real" : "fake"}">${p.real ? "REAL" : "FAKE"}</div>`) +
+  $("app").innerHTML = pips() + tag(R, extra, `<div class="stamp ${R.real ? "real" : "fake"}">${R.real ? "REAL" : "FAKE"}</div>`) +
     `<div class="pts"><span>${s.timeUp ? "Time's up · " : "You said " + money(g) + " · "}call +${s.call} · price +${s.price}</span><span>+${s.total}</span></div><br>
      <button class="btn go wide" id="next">${last ? "See your score" : "Next product"}</button>`;
   $("next").onclick = () => { if (last) finish(); else { G.i++; G.t0 = null; showCall(); } };
   $("next").focus();
 }
-function beat(prods, total) {
-  const infos = prods.map(info);
-  const totals = Array.from({length: 30}, (_, b) => prods.reduce((a, p, k) => a + (infos[k].bots[b].real === p.real ? MAXCALL : 0) + pricePts(infos[k].bots[b].g, infos[k].target), 0));
-  return Math.round(100 * totals.reduce((a, v) => a + (v < total ? 1 : v === total ? .5 : 0), 0) / totals.length);
-}
-function finish() {
-  const total = G.pts.reduce((a, b) => a + b.total, 0);
-  const result = {calls: G.calls, guesses: G.guesses, pts: G.pts, total, beat: beat(G.prods, total)};
+async function finish() {
+  let result;
+  if (G.practice) {
+    const total = G.pts.reduce((a, b) => a + b.total, 0);
+    result = {calls: G.calls, guesses: G.guesses, pts: G.pts, total, beat: beat(G.reveals, total)};
+  } else {
+    result = G.result;
+    if (!result) { await boot(); return; }   // the server works it out; fetch it again
+    S.result = result;
+    S.steps = G.reveals.map((R, k) => ({call: G.calls[k], guess: G.guesses[k], pts: G.pts[k], reveal: R}));
+  }
   save(G.n, result);
-  if (!G.practice) clearProg(G.n);
-  showEnd(G.n, result, G.practice, G.prods);
+  showEnd(G.n, result, G.practice, G.reveals);
 }
 function shareText(n, r, prods) {
   const sq = s => s.price >= 80 ? "🟩" : s.price >= 40 ? "🟨" : "🟥";
   return `Fair Price #${n}\n${r.pts.map(s => (s.call ? "✅" : "❌") + sq(s)).join(" ")}\n${r.total}/${prods.length * (MAXCALL + MAXPRICE)} · beat ${r.beat}% of players`;
 }
-function showEnd(n, r, practice, prods = dayProducts(n)) {
-  const text = shareText(n, r, prods);
+function showEnd(n, r, practice, reveals) {
+  const text = shareText(n, r, reveals);
   $("app").innerHTML = `<div class="tag"><div class="kicker">${(practice ? "Practice · " : "") + "Fair Price #" + n + " · " + esc(dayDate(n))}</div>
     <div class="name">${r.total} points</div><p class="desc">You beat ${r.beat}% of players${practice ? "" : " today"}.</p>
-    <div class="sum">${prods.map((p, k) => `<div><span>${esc(p.name)} <span class="small">· ${p.real ? "real" : "fake"} · you said ${r.guesses[k] ? money(r.guesses[k]) : "nothing"}</span></span><b>+${r.pts[k].total}</b></div>`).join("")}</div>
+    <div class="sum">${reveals.map((p, k) => `<div><span>${esc(p.name)} <span class="small">· ${p.real ? "real" : "fake"} · you said ${r.guesses[k] ? money(r.guesses[k]) : "nothing"}</span></span><b>+${r.pts[k].total}</b></div>`).join("")}</div>
     <div class="share" id="sh">${esc(text)}</div>
     <button class="btn go wide" id="cp">Copy result</button></div>
     <div class="row">${practice ? `<button class="btn" id="again">Play again</button>` : `<button class="btn" id="home">Home</button>`}<button class="btn" id="arc">Past days</button></div>`;
@@ -296,33 +287,24 @@ function showEnd(n, r, practice, prods = dayProducts(n)) {
     try { await navigator.clipboard.writeText(text); $("cp").textContent = "Copied"; }
     catch { const rg = document.createRange(); rg.selectNodeContents($("sh")); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(rg); $("cp").textContent = "Selected: copy it now"; }
   };
-  if (practice) $("again").onclick = () => start(n); else $("home").onclick = home;
+  if (practice) $("again").onclick = () => startPractice(n); else $("home").onclick = home;
   $("arc").onclick = archive;
 }
+const inProgress = () => !S.result && (S.steps || []).some(Boolean);
 function archive() {
   clearInterval(timer);
   const days = [];
   for (let n = TODAY; n >= 1; n--) days.push(n);
   $("app").innerHTML = `<p class="q">Past days</p><p class="hint">Practice as much as you like. Only today counts.</p>
-    <div class="days">${days.map(n => { const r = load(n); return `<button data-n="${n}"><span>#${n} · ${esc(dayDate(n))}${n === TODAY ? " · today" : ""}</span><small>${r ? r.total + " pts" : n === TODAY && loadProg(n) ? "in progress" : "not played"}</small></button>`; }).join("")}</div>
+    <div class="days">${days.map(n => { const r = n === TODAY ? S.result : load(n); return `<button data-n="${n}"><span>#${n} · ${esc(dayDate(n))}${n === TODAY ? " · today" : ""}</span><small>${r ? r.total + " pts" : n === TODAY && inProgress() ? "in progress" : "not played"}</small></button>`; }).join("")}</div>
     <br><button class="link" id="back">Back</button>`;
-  document.querySelectorAll(".days button").forEach(b => b.onclick = () => { const n = +b.dataset.n, r = load(n);
-    if (n === TODAY) { r ? showEnd(n, r, false) : resumeOrStart(); } else start(n); });
+  document.querySelectorAll(".days button").forEach(b => b.onclick = () => { const n = +b.dataset.n;
+    if (n === TODAY) startToday(); else startPractice(n); });
   $("back").onclick = home;
-}
-function resumeOrStart() {
-  const s = loadProg(TODAY);
-  if (!s) { start(TODAY); return; }
-  G = {n: TODAY, prods: dayProducts(TODAY), i: s.i, calls: s.calls, guesses: s.guesses, pts: s.pts, t0: s.t0, practice: false};
-  if (s.phase === "reveal") showReveal(info(G.prods[G.i]));
-  else if (s.phase === "price" && s.t0 && Date.now() - s.t0 < LIMIT * 1000) showPrice();
-  else if (s.phase === "price") { clearInterval(timer); submit(true); }   // the clock kept running while the page was closed
-  else showCall();
 }
 function home() {
   clearInterval(timer);
-  const r = load(TODAY);
-  if (r) { showEnd(TODAY, r, false); return; }
+  if (S.result) { showEnd(TODAY, S.result, false, S.steps.map(s => s.reveal)); return; }
   $("app").innerHTML = `<div class="tag"><div class="kicker">Today · #${TODAY}</div><div class="name">Real or fake? Then name the price.</div>
     <p class="desc">Three strange products. Some you can actually buy. Some we made up.</p></div>
     <ol class="rules">
@@ -330,12 +312,12 @@ function home() {
       <li>Name a price in ${LIMIT} seconds. Real products: get close to the real price. Fake ones: get close to what everyone else said.</li>
       <li>Up to +${MAXPRICE} for the price. One go per day.</li>
     </ol>
-    <button class="btn go wide" id="play">${loadProg(TODAY) ? "Continue today's game" : "Play today's products"}</button><br>
+    <button class="btn go wide" id="play">${inProgress() ? "Continue today's game" : "Play today's products"}</button><br>
     <button class="link" id="arc">Practice on past days</button>`;
-  $("play").onclick = resumeOrStart;
+  $("play").onclick = startToday;
   $("arc").onclick = archive;
 }
-home();
+boot();
 }
 </script>
 </body>
