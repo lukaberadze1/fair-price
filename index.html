@@ -182,6 +182,15 @@ function info(p) {
 const KEY = n => "fair-price-day-" + n;
 const load = n => { try { return JSON.parse(localStorage.getItem(KEY(n))); } catch { return null; } };
 const save = (n, v) => { try { localStorage.setItem(KEY(n), JSON.stringify(v)); } catch {} };
+/* Today's game in progress, saved after every step so a refresh continues it instead of restarting it. */
+const PKEY = n => "fair-price-progress-" + n;
+const loadProg = n => { try { return JSON.parse(localStorage.getItem(PKEY(n))); } catch { return null; } };
+function persist(phase) {
+  if (!G || G.practice) return;
+  G.phase = phase;
+  try { localStorage.setItem(PKEY(G.n), JSON.stringify({i: G.i, calls: G.calls, guesses: G.guesses, pts: G.pts, t0: G.t0, phase})); } catch {}
+}
+const clearProg = n => { try { localStorage.removeItem(PKEY(n)); } catch {} };
 
 /* ---------------- GAME ---------------- */
 const TODAY = dayNum();
@@ -189,7 +198,7 @@ let G = null, timer = null;
 $("meta").innerHTML = `#${TODAY} · ${esc(dayDate(TODAY))}`;
 
 function start(n) {
-  G = {n, prods: n === 0 ? ORDER.map(i => PRODUCTS[i]) : dayProducts(n), i: 0, calls: [], guesses: [], pts: [], practice: n !== TODAY};
+  G = {n, prods: dayProducts(n), i: 0, calls: [], guesses: [], pts: [], t0: null, practice: n !== TODAY};
   showCall();
 }
 function pips() { return `<div class="bar">${G.prods.length > 5 ? `<span>${G.i + 1} / ${G.prods.length}</span>` : `<div class="pips">${G.prods.map((_, k) => `<i class="${k <= G.i ? "on" : ""}"></i>`).join("")}</div>`}<span>${G.n === 0 ? "All products · " : G.practice ? "Practice · day #" + G.n + " · " : ""}Score ${G.pts.reduce((a, b) => a + b.total, 0)}</span></div>`; }
@@ -198,10 +207,11 @@ function tag(p, extra = "", stamp = "") {
 }
 function showCall() {
   const p = G.prods[G.i];
+  persist("call");
   $("app").innerHTML = pips() + tag(p) + `<p class="q">Does this really exist?</p>
     <div class="row"><button class="btn" id="yes">It's real</button><button class="btn" id="no">It's fake</button></div>`;
-  $("yes").onclick = () => { G.calls[G.i] = true; showPrice(); };
-  $("no").onclick = () => { G.calls[G.i] = false; showPrice(); };
+  $("yes").onclick = () => { G.calls[G.i] = true; G.t0 = Date.now(); showPrice(); };
+  $("no").onclick = () => { G.calls[G.i] = false; G.t0 = Date.now(); showPrice(); };
   $("yes").focus();
 }
 function showPrice() {
@@ -212,7 +222,8 @@ function showPrice() {
     <div class="timer" id="tm"><i id="ti"></i></div><p class="err" id="err"></p>
     <button class="btn go wide" type="submit">Lock it in</button></form>`;
   $("g").focus();
-  const t0 = Date.now();
+  persist("price");
+  const t0 = G.t0;
   clearInterval(timer);
   timer = setInterval(() => {
     const left = Math.max(0, LIMIT - (Date.now() - t0) / 1000);
@@ -224,12 +235,13 @@ function showPrice() {
 }
 const parse = s => { const v = parseFloat(String(s).replace(/[$,\s]/g, "")); return isFinite(v) && v > 0 && v < 1e6 ? cents(v) : null; };
 function submit(timeUp) {
-  const g = parse($("g").value);
+  const g = timeUp && !$("g") ? null : parse($("g").value);
   if (!g && !timeUp) { $("err").textContent = "Type a price, like 12.49"; return; }
   clearInterval(timer);
   const p = G.prods[G.i], I = info(p);
   const call = G.calls[G.i] === p.real ? MAXCALL : 0, price = g ? pricePts(g, I.target) : 0;
   G.guesses[G.i] = g; G.pts[G.i] = {call, price, total: call + price, timeUp: !g};
+  persist("reveal");
   showReveal(I);
 }
 function strip(I, g) {
@@ -253,7 +265,7 @@ function showReveal(I) {
   $("app").innerHTML = pips() + tag(p, extra, `<div class="stamp ${p.real ? "real" : "fake"}">${p.real ? "REAL" : "FAKE"}</div>`) +
     `<div class="pts"><span>${s.timeUp ? "Time's up · " : "You said " + money(g) + " · "}call +${s.call} · price +${s.price}</span><span>+${s.total}</span></div><br>
      <button class="btn go wide" id="next">${last ? "See your score" : "Next product"}</button>`;
-  $("next").onclick = () => { if (last) finish(); else { G.i++; showCall(); } };
+  $("next").onclick = () => { if (last) finish(); else { G.i++; G.t0 = null; showCall(); } };
   $("next").focus();
 }
 function beat(prods, total) {
@@ -264,17 +276,18 @@ function beat(prods, total) {
 function finish() {
   const total = G.pts.reduce((a, b) => a + b.total, 0);
   const result = {calls: G.calls, guesses: G.guesses, pts: G.pts, total, beat: beat(G.prods, total)};
-  if (G.n) save(G.n, result);
+  save(G.n, result);
+  if (!G.practice) clearProg(G.n);
   showEnd(G.n, result, G.practice, G.prods);
 }
 function shareText(n, r, prods) {
   const sq = s => s.price >= 80 ? "🟩" : s.price >= 40 ? "🟨" : "🟥";
-  return `Fair Price ${n ? "#" + n : "· all " + prods.length + " products"}\n${r.pts.map(s => (s.call ? "✅" : "❌") + sq(s)).join(" ")}\n${r.total}/${prods.length * (MAXCALL + MAXPRICE)} · beat ${r.beat}% of players`;
+  return `Fair Price #${n}\n${r.pts.map(s => (s.call ? "✅" : "❌") + sq(s)).join(" ")}\n${r.total}/${prods.length * (MAXCALL + MAXPRICE)} · beat ${r.beat}% of players`;
 }
 function showEnd(n, r, practice, prods = dayProducts(n)) {
   const text = shareText(n, r, prods);
-  $("app").innerHTML = `<div class="tag"><div class="kicker">${n === 0 ? "All " + prods.length + " products" : (practice ? "Practice · " : "") + "Fair Price #" + n + " · " + esc(dayDate(n))}</div>
-    <div class="name">${r.total} points</div><p class="desc">You beat ${r.beat}% of players${n ? " today" : ""}.</p>
+  $("app").innerHTML = `<div class="tag"><div class="kicker">${(practice ? "Practice · " : "") + "Fair Price #" + n + " · " + esc(dayDate(n))}</div>
+    <div class="name">${r.total} points</div><p class="desc">You beat ${r.beat}% of players${practice ? "" : " today"}.</p>
     <div class="sum">${prods.map((p, k) => `<div><span>${esc(p.name)} <span class="small">· ${p.real ? "real" : "fake"} · you said ${r.guesses[k] ? money(r.guesses[k]) : "nothing"}</span></span><b>+${r.pts[k].total}</b></div>`).join("")}</div>
     <div class="share" id="sh">${esc(text)}</div>
     <button class="btn go wide" id="cp">Copy result</button></div>
@@ -291,11 +304,20 @@ function archive() {
   const days = [];
   for (let n = TODAY; n >= 1; n--) days.push(n);
   $("app").innerHTML = `<p class="q">Past days</p><p class="hint">Practice as much as you like. Only today counts.</p>
-    <div class="days"><button data-n="0"><span>All ${PRODUCTS.length} products in one go</span><small>practice</small></button>${days.map(n => { const r = load(n); return `<button data-n="${n}"><span>#${n} · ${esc(dayDate(n))}${n === TODAY ? " · today" : ""}</span><small>${r ? r.total + " pts" : "not played"}</small></button>`; }).join("")}</div>
+    <div class="days">${days.map(n => { const r = load(n); return `<button data-n="${n}"><span>#${n} · ${esc(dayDate(n))}${n === TODAY ? " · today" : ""}</span><small>${r ? r.total + " pts" : n === TODAY && loadProg(n) ? "in progress" : "not played"}</small></button>`; }).join("")}</div>
     <br><button class="link" id="back">Back</button>`;
   document.querySelectorAll(".days button").forEach(b => b.onclick = () => { const n = +b.dataset.n, r = load(n);
-    if (n === TODAY) { r ? showEnd(n, r, false) : start(n); } else start(n); });
+    if (n === TODAY) { r ? showEnd(n, r, false) : resumeOrStart(); } else start(n); });
   $("back").onclick = home;
+}
+function resumeOrStart() {
+  const s = loadProg(TODAY);
+  if (!s) { start(TODAY); return; }
+  G = {n: TODAY, prods: dayProducts(TODAY), i: s.i, calls: s.calls, guesses: s.guesses, pts: s.pts, t0: s.t0, practice: false};
+  if (s.phase === "reveal") showReveal(info(G.prods[G.i]));
+  else if (s.phase === "price" && s.t0 && Date.now() - s.t0 < LIMIT * 1000) showPrice();
+  else if (s.phase === "price") { clearInterval(timer); submit(true); }   // the clock kept running while the page was closed
+  else showCall();
 }
 function home() {
   clearInterval(timer);
@@ -308,11 +330,9 @@ function home() {
       <li>Name a price in ${LIMIT} seconds. Real products: get close to the real price. Fake ones: get close to what everyone else said.</li>
       <li>Up to +${MAXPRICE} for the price. One go per day.</li>
     </ol>
-    <button class="btn go wide" id="play">Play today's products</button><br>
-    <button class="link" id="arc">Practice on past days</button><br>
-    <button class="link" id="all">Play all ${PRODUCTS.length} products</button>`;
-  $("play").onclick = () => start(TODAY);
-  $("all").onclick = () => start(0);
+    <button class="btn go wide" id="play">${loadProg(TODAY) ? "Continue today's game" : "Play today's products"}</button><br>
+    <button class="link" id="arc">Practice on past days</button>`;
+  $("play").onclick = resumeOrStart;
   $("arc").onclick = archive;
 }
 home();

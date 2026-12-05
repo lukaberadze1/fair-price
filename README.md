@@ -29,7 +29,7 @@ Fair Price #5
 
 ✅/❌ = right or wrong call · 🟩 price points ≥ 80 · 🟨 ≥ 40 · 🟥 below 40.
 
-You get one go at today's game. **Past days** can be replayed as practice, and **Play all products** runs every product in one go.
+You get one go at today's game. If you refresh or close the page, the game continues where you left off, and the price timer keeps running while the page is closed. **Past days** can be replayed as practice; future days stay hidden.
 
 ---
 
@@ -87,7 +87,7 @@ The random numbers are **seeded by the product id**, so everyone gets the same c
 
 - Day #1 is **1 December 2026**, counted in the player's local time zone.
 - The product list is shuffled once with a fixed seed. Day *n* takes the next 3 products in that order.
-- Scores are saved in the browser's `localStorage`, one entry per day.
+- Scores are saved in the browser's `localStorage`, one entry per day. Today's game in progress is saved after every step (`fair-price-progress-<day>`).
 
 ---
 
@@ -147,7 +147,9 @@ To run it locally, open `index.html` in any browser. It's hosted with GitHub Pag
 ## Roadmap
 
 - A small server to pool real players' guesses (the scripted crowd fades out as real players arrive)
-- One attempt per day that survives a page refresh
+- Keep answers on the server, so they can't be read from the page source
+
+The full plan is in [ROADMAP.md](ROADMAP.md).
 - Private rooms where the crowd is your own group chat
 - Product pictures: real photos versus AI-generated ones
 - Making sure each day has at least one real and one fake product
