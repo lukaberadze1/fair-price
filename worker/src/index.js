@@ -15,13 +15,15 @@
    POST /api/posts/:id/{vote,react,comment} · POST /api/comments/:id/{vote,pin,delete} · POST /api/report
    GET /api/admin/queue · POST /api/admin/:kind/:id · GET /api/users/:name
    GET /api/market/{portfolio,leaders} · POST /api/market/{buy,fade,sell,index,bond}
-   Every 15 minutes the cron trigger moves prices (market.tick).
+   GET /api/pic/:id       a product's picture (today's and past products only)
+   Every 15 minutes the cron trigger moves prices (market.tick) and draws upcoming pictures (pics.warm).
    /api/ai/*              AI pitch, slide, picture and app-mockup tools (src/ai/index.js)
 */
 import * as daily from "./daily.js";
 import * as acc from "./accounts.js";
 import * as board from "./board.js";
 import * as market from "./market.js";
+import * as pics from "./pics.js";
 import { HttpError, json, limit, body } from "./util.js";
 import { dayNum } from "./game.js";
 import { aiRoute } from "./ai/index.js";
@@ -44,6 +46,7 @@ export default {
   },
   async scheduled(event, env, ctx) {
     ctx.waitUntil(market.tick(env));
+    ctx.waitUntil(pics.warm(env));
   },
 };
 
@@ -65,6 +68,8 @@ async function route(req, env) {
   const d = path.match(/^\/api\/day\/(\d{1,6})$/);
   if (m === "GET" && d) return daily.pastDay(req, env, +d[1]);
   if (path === "/api/config" && m === "GET") return acc.config(env);
+  const pm = path.match(/^\/api\/pic\/([\w-]{1,40})$/);
+  if (pm && m === "GET") return pics.pic(req, env, pm[1]);
   if (path.startsWith("/api/auth/")) return authRoute(req, env, path.slice(10), m);
   if (path.startsWith("/api/market/")) return marketRoute(req, env, path.slice(12), m);
   if (path === "/api/media" && m === "POST") return board.upload(req, env);

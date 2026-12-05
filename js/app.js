@@ -23,10 +23,8 @@ const store = {
   set: (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
   del: k => { try { localStorage.removeItem(k); } catch {} },
 };
-const pic = (p, cls = "") => {
-  const [a, b] = p.pic || [];
-  return `<div class="pic ${cls}">${a ? `<img class="main" src="img/e/${esc(a)}.webp" alt="" width="256" height="256">` : ""}${b ? `<img class="badge" src="img/e/${esc(b)}.webp" alt="" width="256" height="256">` : ""}</div>`;
-};
+/* Product pictures: none until real ones exist (Luka, 5 Dec: no emoji). When the server sends p.img, it's shown. */
+const pic = (p, cls = "") => p.img ? `<div class="pic photo ${cls}"><img src="${esc(/^https?:/.test(p.img) ? p.img : API + p.img)}" alt="" width="640" height="640" onerror="this.parentNode.remove()"></div>` : "";
 function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.append(t); setTimeout(() => t.remove(), 2200); }
 Object.assign(FP, {$, esc, money, store, pic, toast, API});
 
@@ -145,7 +143,6 @@ function intro() {
   const R = S.rules;
   $("app").innerHTML = `<div class="stage">
     <div class="tagwrap"><div class="tag" style="--tilt:-2deg"><div class="kicker"><span>Fair Price #${S.day}</span><span>${esc(dayDate(S.day))}</span></div>
-      ${pic({pic: ["1f9fe", "1f50d"]})}
       <p class="name">Real or fake? Then name the price.</p>
       <p class="desc">${R.perDay} strange products. Some you can actually buy. Some we made up. The last one is the Big Ticket, worth double.</p></div></div>
     <div class="panel">

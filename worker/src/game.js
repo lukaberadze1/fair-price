@@ -129,7 +129,7 @@ export function score(p, idx, call, sure, guess, target) {
 }
 
 /* What a player may see before answering. */
-export const publicProduct = (p, idx) => ({id: p.id, name: p.name, desc: p.desc, pic: p.pic, big: isBig(idx)});
+export const publicProduct = (p, idx) => ({id: p.id, name: p.name, desc: p.desc, img: "/api/pic/" + p.id, big: isBig(idx)});
 
 /* Combine the bots and the real players' guesses into everything the reveal needs.
    real: [{g, call}] valid real guesses (players' own guesses excluded by the caller when needed). */
@@ -153,7 +153,7 @@ export function reveal(p, idx, C, target, mine) {
   }
   const W = C.items.reduce((a, x) => a + x.w, 0);
   const out = {
-    id: p.id, name: p.name, desc: p.desc, pic: p.pic, real: p.real, big: isBig(idx),
+    id: p.id, name: p.name, desc: p.desc, img: "/api/pic/" + p.id, real: p.real, big: isBig(idx),
     ...(p.real ? {price: p.price, store: p.store, link: p.link} : {}),
     target, cp: C.cp, hist: hist.map(v => Math.round(v * 100) / 100), range: [cents(lo), cents(hi)],
     saidReal: C.saidReal, fooled: p.real ? 100 - C.saidReal : C.saidReal, players: C.players,
