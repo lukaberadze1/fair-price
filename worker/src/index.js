@@ -8,7 +8,7 @@
    POST /api/answer       {day, idx, guess}  the price; returns the reveal for that product only
    GET  /api/day/:n       a past day with every answer, for practice (only once that day is over)
 */
-import { dayNum, dayDate, dayProducts, publicProduct, reveal, score, beat, cents, LIMIT, GRACE, PER_DAY, MAXCALL, MAXPRICE } from "./game.js";
+import { dayNum, dayDate, dayProducts, LASTDAY, publicProduct, reveal, score, beat, cents, LIMIT, GRACE, PER_DAY, MAXCALL, MAXPRICE } from "./game.js";
 
 const ID = /^[0-9a-f]{32}$/;
 
@@ -103,8 +103,9 @@ function progress(day, rs) {
 }
 async function today(req, env) {
   const day = dayNum(), id = await player(req, env, false);
-  const body = {day, date: dayDate(day), now: Date.now(), limit: LIMIT, maxCall: MAXCALL, maxPrice: MAXPRICE, products: dayProducts(day).map(publicProduct), player: id};
-  if (id) Object.assign(body, progress(day, await rows(env, id, day)));
+  const prods = dayProducts(day);
+  const body = {day, date: dayDate(day), now: Date.now(), limit: LIMIT, maxCall: MAXCALL, maxPrice: MAXPRICE, lastDay: LASTDAY, products: prods && prods.map(publicProduct), player: id};
+  if (id && prods) Object.assign(body, progress(day, await rows(env, id, day)));
   return json(body);
 }
 
@@ -115,6 +116,7 @@ async function body(req) {
 function checkStep(b) {
   const day = dayNum();
   if (b.day !== day) throw new HttpError(409, "That day is over. Reload for today's products.");
+  if (!dayProducts(day)) throw new HttpError(409, "No products today: we're restocking");
   if (!Number.isInteger(b.idx) || b.idx < 0 || b.idx >= PER_DAY) throw new HttpError(400, "Bad product number");
   return day;
 }
@@ -150,7 +152,7 @@ async function answer(req, env) {
 
 /* ---------------- past days (practice) ---------------- */
 function pastDay(n) {
-  if (n < 1 || n >= dayNum()) throw new HttpError(403, "That day isn't over yet");
+  if (n < 1 || n >= dayNum() || n > LASTDAY) throw new HttpError(403, "That day isn't over yet");
   return new Response(JSON.stringify({day: n, date: dayDate(n), limit: LIMIT, maxCall: MAXCALL, maxPrice: MAXPRICE, reveals: dayProducts(n).map(reveal)}),
     {headers: {"content-type": "application/json", "cache-control": "public, max-age=3600"}});
 }

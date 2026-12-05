@@ -29,7 +29,7 @@ Fair Price #5
 
 ✅/❌ = right or wrong call · 🟩 price points ≥ 80 · 🟨 ≥ 40 · 🟥 below 40.
 
-You get one go at today's game, stored on the server. If you refresh or close the page, the game continues where you left off, and the price timer keeps running on the server's clock while the page is closed. **Past days** can be replayed as practice once they're over; future days stay on the server.
+You get one go at today's game, stored on the server. If you refresh or close the page, the game continues where you left off, and the price timer keeps running on the server's clock while the page is closed. **Past days** can be replayed as practice once they're over; future days stay on the server. A product is never used on two days, so practising past days can't reveal a future answer. When every product has been used, the game shows a "restocking" screen until more are added; new products go at the end of `PRODUCTS` in `worker/src/products.js` and are played in that order.
 
 ---
 
@@ -131,7 +131,7 @@ Products are the `PRODUCTS` array in `worker/src/products.js` (the server's copy
 
 - `id` must be unique and never change, because it seeds that product's crowd.
 - `base` is what the crowd thinks it costs. `fool` is the share of the crowd that says "real".
-- Adding or removing products changes which products land on which day.
+- Add new products at the end of the list. Removing or reordering any of the first 28 changes which products landed on past days.
 
 ---
 

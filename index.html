@@ -294,7 +294,7 @@ const inProgress = () => !S.result && (S.steps || []).some(Boolean);
 function archive() {
   clearInterval(timer);
   const days = [];
-  for (let n = TODAY; n >= 1; n--) days.push(n);
+  for (let n = Math.min(TODAY, S.lastDay); n >= 1; n--) days.push(n);
   $("app").innerHTML = `<p class="q">Past days</p><p class="hint">Practice as much as you like. Only today counts.</p>
     <div class="days">${days.map(n => { const r = n === TODAY ? S.result : load(n); return `<button data-n="${n}"><span>#${n} · ${esc(dayDate(n))}${n === TODAY ? " · today" : ""}</span><small>${r ? r.total + " pts" : n === TODAY && inProgress() ? "in progress" : "not played"}</small></button>`; }).join("")}</div>
     <br><button class="link" id="back">Back</button>`;
@@ -305,6 +305,13 @@ function archive() {
 function home() {
   clearInterval(timer);
   if (S.result) { showEnd(TODAY, S.result, false, S.steps.map(s => s.reveal)); return; }
+  if (!S.products) {
+    $("app").innerHTML = `<div class="tag"><div class="kicker">Today · #${TODAY}</div><div class="name">We're restocking the shelves.</div>
+      <p class="desc">There are no new products today. Come back soon for a new game.</p></div>
+      <button class="link" id="arc">Practice on past days</button>`;
+    $("arc").onclick = archive;
+    return;
+  }
   $("app").innerHTML = `<div class="tag"><div class="kicker">Today · #${TODAY}</div><div class="name">Real or fake? Then name the price.</div>
     <p class="desc">Three strange products. Some you can actually buy. Some we made up.</p></div>
     <ol class="rules">

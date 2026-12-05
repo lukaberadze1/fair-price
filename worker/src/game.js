@@ -15,9 +15,17 @@ function rng(seed) { let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0
 function gauss(r) { let u = 0; while (!u) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); }
 export const cents = x => Math.max(.01, Math.round(x * 100) / 100);
 
-const ORDER = (() => { const r = rng(hash("fair-price-pool")); const a = PRODUCTS.map((_, i) => i);
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; })();
-export const dayProducts = n => Array.from({length: PER_DAY}, (_, k) => PRODUCTS[ORDER[((n - 1) * PER_DAY + k) % PRODUCTS.length]]);
+/* The order products are played in. The first 28 keep the shuffle they launched with, so days already played don't change.
+   Products added later are played in the order they're added to PRODUCTS. Products never repeat: once a product has been
+   on a past day, it can't come back on a future day, so practising past days gives nothing away. */
+const FIRST = 28;
+const ORDER = (() => { const r = rng(hash("fair-price-pool")); const a = PRODUCTS.slice(0, FIRST).map((_, i) => i);
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  for (let i = FIRST; i < PRODUCTS.length; i++) a.push(i);
+  return a; })();
+export const LASTDAY = Math.floor(ORDER.length / PER_DAY);   // the last day with a full set of new products
+/* null when there are no new products left for that day ("restocking"). */
+export const dayProducts = n => n >= 1 && n <= LASTDAY ? Array.from({length: PER_DAY}, (_, k) => PRODUCTS[ORDER[(n - 1) * PER_DAY + k]]) : null;
 
 /* ---------------- THE CROWD: 30 scripted players per product ---------------- */
 const NICE = [1,2,3,4.99,5,7.99,9.99,10,12,14.99,15,19.99,20,24.99,25,29.99,30,39.99,40,49.99,50,75,79.99,99,99.99,100,149,150,199,200,249,250,299,300,499,500,999,1000];
