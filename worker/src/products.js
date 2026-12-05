@@ -8,6 +8,7 @@
    fool:  share of the bots that say "real"
    big:   in the Big Ticket pool (the last product of each day, double points) */
 import { BATCH1 } from "./products-batch1.js";
+import { BATCH2 } from "./products-batch2.js";
 
 export const PRODUCTS = [
   /* ---------------- real, everyday ---------------- */
@@ -79,4 +80,5 @@ export const PRODUCTS = [
   {id:"dogwalkbot", big:true, real:false, name:"Dog-Walking Robot", desc:"A wheeled robot that takes your dog for a walk on a leash while you're at work.", base:900, fool:.4, pic:["1f415","1f916"], checked:"2026-12-05"},
   {id:"snoretent", big:true, real:false, name:"Snoring Tent", desc:"A soundproof tent that fits over one side of a double bed, so you can't hear a snoring partner.", base:300, fool:.5, pic:["26fa","1f634"], checked:"2026-12-05"},
   ...BATCH1,
+  ...BATCH2,
 ];
