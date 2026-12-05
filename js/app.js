@@ -7,7 +7,7 @@ const FP = window.FP = {};
 /* ---------------- config ---------------- */
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || location.protocol === "file:";
 const API = new URLSearchParams(location.search).get("api") || (LOCAL ? "http://localhost:8787" : "https://fair-price-api.REPLACE-ME.workers.dev");
-const SITE = "lukaberadze1.github.io/fair-price";
+const SITE = location.hostname.endsWith("playstopover.me") || LOCAL ? "fairprice.playstopover.me" : "lukaberadze1.github.io/fair-price";
 const EPOCH = Date.UTC(2026, 11, 1);
 
 /* ---------------- small helpers ---------------- */
@@ -193,7 +193,10 @@ function render(phase) {
   if (phase === "reveal") { showReveal(); return; }
   $("app").innerHTML = `<div class="stage">${tagHTML(p)}<div class="panel" id="panel">${steps()}<div id="ctl"></div></div></div>`;
   if (phase === "call") showCall(); else if (phase === "conf") showConf(); else showPrice();
+  toPanel();
 }
+/* On a narrow screen the tag sits above the controls: bring the controls into view after the call. */
+function toPanel() { if (innerWidth < 860 && G.phase !== "call" && $("panel")) $("panel").scrollIntoView({block: "start", behavior: REDUCED ? "auto" : "smooth"}); }
 
 function showCall() {
   $("ctl").innerHTML = `<p class="q">Does this really exist?</p><p class="hint">Swipe the tag, or pick one.</p>
@@ -333,6 +336,7 @@ async function showReveal() {
   const right = G.calls[G.i] === R.real;
   $("app").innerHTML = `<div class="stage">${tagHTML(R)}<div class="panel" id="panel">${steps()}<div id="ctl"></div></div></div>`;
   const tag = $("tag");
+  if (innerWidth < 860) tag.scrollIntoView({block: "start"});
   const [lo, hi] = R.range, pos = v => Math.min(98, Math.max(2, 100 * Math.log(v / lo) / Math.log(hi / lo)));
   const maxH = Math.max(...R.hist, .001);
   $("ctl").innerHTML = `
@@ -340,7 +344,7 @@ async function showReveal() {
     <div class="chart" aria-hidden="true"><div class="bars">${R.hist.map(() => "<i></i>").join("")}</div>
       <i class="m t ${pos(R.target) > 70 ? "flip" : ""}" id="mt" style="left:${pos(R.target)}%"><span>${R.real ? "real" : "crowd"} <span id="cu">$0</span></span></i>
       ${g ? `<i class="m u ${pos(g) > 70 ? "flip" : ""}" id="mu" style="left:${pos(g)}%"><span>you ${money(g)}</span></i>` : ""}</div>
-    <p class="small" style="color:var(--on-bg-soft);margin:-24px 0 18px">Every player's guess, from ${money(lo)} to ${money(hi)}.${R.players ? "" : " Early crowd: few real players yet."}</p>
+    <p class="small" style="color:var(--on-bg-soft);margin:0 0 18px">Every player's guess, from ${money(lo)} to ${money(hi)}.${R.players ? "" : " Early crowd: few real players yet."}</p>
     <div class="ptsline" id="pl"></div>
     <p class="stat" id="st"></p>
     <button class="btn go wide" id="next">${last ? "See your receipt" : "Next product"}</button>
@@ -465,7 +469,7 @@ async function shareImage(r, reveals, text) {
   const x = c.getContext("2d"), css = getComputedStyle(document.documentElement), v = n => css.getPropertyValue(n).trim();
   x.fillStyle = v("--bg"); x.fillRect(0, 0, W, H);
   x.fillStyle = v("--peg"); for (let i = 12; i < W; i += 36) for (let j = 12; j < H; j += 36) { x.beginPath(); x.arc(i, j, 3.5, 0, 7); x.fill(); }
-  const rx = 150, rw = W - 300, ry = 110, rh = 1100;
+  const rx = 150, rw = W - 300, ry = 90, rh = 1110;
   x.save(); x.translate(W / 2, H / 2); x.rotate(-.015); x.translate(-W / 2, -H / 2);
   x.fillStyle = "rgba(0,0,0,.25)"; x.fillRect(rx, ry + 14, rw, rh);
   x.fillStyle = v("--paper"); x.beginPath(); x.moveTo(rx, ry); x.lineTo(rx + rw, ry); x.lineTo(rx + rw, ry + rh);
@@ -473,11 +477,11 @@ async function shareImage(r, reveals, text) {
   x.closePath(); x.fill();
   const ink = v("--ink"), mono = '"Space Mono", monospace';
   x.fillStyle = ink; x.textAlign = "center";
-  x.font = `72px "Archivo Black"`; x.fillText("FAIR PRICE", W / 2, ry + 110);
-  x.font = `28px ${mono}`; x.fillText(`#${r.day} · ${dayDate(r.day)}${r.practice ? " · practice" : ""}`, W / 2, ry + 160);
+  x.font = `72px "Archivo Black"`; x.fillText("FAIR PRICE", W / 2, ry + 105);
+  x.font = `28px ${mono}`; x.fillText(`#${r.day} · ${dayDate(r.day)}${r.practice ? " · practice" : ""}`, W / 2, ry + 155);
   const dash = yy => { x.save(); x.setLineDash([14, 10]); x.strokeStyle = "rgba(0,0,0,.35)"; x.lineWidth = 3; x.beginPath(); x.moveTo(rx + 50, yy); x.lineTo(rx + rw - 50, yy); x.stroke(); x.restore(); };
-  dash(ry + 200);
-  let y = ry + 260;
+  dash(ry + 195);
+  let y = ry + 255;
   x.textAlign = "left";
   reveals.forEach((R, k) => {
     const s = r.pts[k], ok = r.calls[k] === R.real;
@@ -487,27 +491,28 @@ async function shareImage(r, reveals, text) {
     x.fillText(name, rx + 84, y);
     x.textAlign = "right"; x.fillText((s.total >= 0 ? "+" : "") + s.total, rx + rw - 50, y); x.textAlign = "left";
     x.font = `24px ${mono}`; x.fillStyle = "rgba(0,0,0,.6)";
-    x.fillText(`${R.real ? "REAL" : "FAKE"} · ${r.sure[k] ? "SURE" : "MAYBE"} · ${["no price", "far off", "close", "spot on"][r.guesses[k] ? tier(s) : 0]}`, rx + 84, y + 36);
-    y += 112;
+    x.fillText(`${R.real ? "REAL" : "FAKE"} · ${r.sure[k] ? "SURE" : "MAYBE"} · ${r.guesses[k] ? ["way off", "far off", "close", "spot on"][tier(s)] : "no price"}`, rx + 84, y + 36);
+    y += 100;
   });
-  dash(y - 30);
+  dash(y - 35);
   x.fillStyle = ink; x.font = `bold 56px ${mono}`; x.fillText("TOTAL", rx + 50, y + 50);
   x.textAlign = "right"; x.fillText(`${r.total}`, rx + rw - 50, y + 50);
   x.font = `26px ${mono}`; x.fillText(`/ ${r.max}`, rx + rw - 50, y + 90);
   x.textAlign = "left";
   if (r.beat != null) x.fillText(`top ${Math.max(1, 100 - r.beat)}% of players${S.streak && S.streak.current > 1 ? "  ·  " + S.streak.current + " days in a row" : ""}`, rx + 50, y + 90);
   // barcode
-  let bx = rx + 90; const by = y + 140;
+  const bw = r.pts.reduce((a, s) => a + 24 + 45 + (s.big ? 20 : 0) + 14, 0) - 14;
+  let bx = W / 2 - bw / 2; const by = y + 125;
   r.pts.forEach((s, k) => {
     x.fillStyle = r.calls[k] === reveals[k].real ? v("--green") : v("--red"); x.fillRect(bx, by, 18, 110); bx += 24;
     for (let t = 0; t < 3; t++) { if (t < tier(s)) { x.fillStyle = ink; x.fillRect(bx, by, 9, 110); } bx += 15; }
     if (s.big) { x.fillStyle = v("--accent"); x.fillRect(bx, by, 14, 110); bx += 20; }
     bx += 14;
   });
-  x.fillStyle = ink; x.font = `24px ${mono}`; x.textAlign = "center"; x.fillText(SITE, W / 2, by + 150);
+  x.fillStyle = ink; x.font = `24px ${mono}`; x.textAlign = "center"; x.fillText(SITE, W / 2, by + 145);
   x.restore();
   // a price-gun sticker with the score
-  x.save(); x.translate(W - 210, 150); x.rotate(.08); x.fillStyle = v("--accent"); x.fillRect(-120, -55, 240, 110);
+  x.save(); x.translate(W - 200, H - 120); x.rotate(-.06); x.fillStyle = v("--accent"); x.fillRect(-120, -55, 240, 110);
   x.fillStyle = v("--on-accent"); x.font = `bold 54px ${mono}`; x.textAlign = "center"; x.fillText(String(r.total), 0, 20); x.restore();
   const blob = await new Promise(res => c.toBlob(res, "image/png"));
   const file = new File([blob], `fair-price-${r.day}.png`, {type: "image/png"});

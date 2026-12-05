@@ -42,12 +42,12 @@ a{color:inherit}
 .chip{display:inline-flex;align-items:center;gap:6px;border:0;background:rgba(255,255,255,.1);border-radius:999px;padding:6px 12px;font-weight:700;cursor:pointer;min-height:36px;text-decoration:none}
 .chip:hover{background:rgba(255,255,255,.18)}
 .chip .mono{font-weight:700}
-@media(max-width:720px){.top-in{padding:8px 14px;gap:10px;flex-wrap:wrap}.nav{order:3;flex-basis:100%;overflow-x:auto}.logo{font-size:24px}}
+@media(max-width:720px){.top{position:static}.top-in{padding:8px 14px;gap:10px;flex-wrap:wrap}.nav{order:3;flex-basis:100%;overflow-x:auto}.logo{font-size:24px}}
 
 /* ---------- layout ---------- */
 .page{max-width:1120px;margin:0 auto;padding:28px 24px 80px}
 .stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:start}
-@media(max-width:860px){.stage{grid-template-columns:1fr;gap:18px}.page{padding:16px 14px 60px}}
+@media(max-width:860px){.stage{grid-template-columns:1fr;gap:18px}.page{padding:16px 14px 60px}.pic{aspect-ratio:2/1;margin:10px 0 12px}.pic img.main{width:min(40%,160px)}.tag{padding:30px 20px 20px}.panel{padding:18px}}
 .h1{font:clamp(30px,4.4vw,48px)/1.02 var(--display);margin:0 0 10px;letter-spacing:-.5px;text-wrap:balance}
 .h2{font:24px/1.1 var(--display);margin:0 0 12px}
 .lead{color:var(--on-bg-soft);font-size:18px;margin:0 0 22px;max-width:52ch}
@@ -64,6 +64,7 @@ a{color:inherit}
 .tag .kicker{display:flex;justify-content:space-between;gap:10px;font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .pic{display:grid;place-items:center;aspect-ratio:16/10;margin:14px 0 16px;border-radius:12px;background:radial-gradient(ellipse at 50% 85%,rgba(0,0,0,.10),transparent 55%),linear-gradient(#f4f0e6,#e9e3d4);position:relative;overflow:hidden}
 :root[data-mode=adult] .pic{background:radial-gradient(ellipse at 50% 85%,rgba(0,0,0,.4),transparent 55%),linear-gradient(#2a2023,#1a1214)}
+.pic img{-webkit-user-drag:none;user-select:none;pointer-events:none}
 .pic img.main{width:min(56%,240px);height:auto;filter:drop-shadow(0 14px 10px rgba(0,0,0,.18))}
 .pic img.badge{position:absolute;right:16%;bottom:14%;width:min(22%,92px);filter:drop-shadow(0 8px 6px rgba(0,0,0,.2))}
 .pic .emoji{font-size:110px}
@@ -127,7 +128,7 @@ kbd{font:700 12px var(--mono);background:rgba(255,255,255,.14);border-radius:4px
 .timer .s{font:700 18px var(--mono);width:3ch;text-align:right}
 
 /* reveal */
-.chart{position:relative;height:150px;margin:34px 0 34px;border-bottom:3px solid var(--line)}
+.chart{position:relative;height:150px;margin:34px 0 40px;border-bottom:3px solid var(--line)}
 .chart .bars{position:absolute;inset:0;display:flex;align-items:flex-end;gap:2px}
 .chart .bars i{flex:1;background:var(--blue);opacity:.75;border-radius:3px 3px 0 0;height:0;transition:height .5s cubic-bezier(.2,1.3,.4,1)}
 :root[data-mode=adult] .chart .bars i{background:#7a2a33}
