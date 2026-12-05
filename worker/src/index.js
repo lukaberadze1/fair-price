@@ -14,7 +14,7 @@
    GET /api/config · POST /api/auth/{signup,login,logout,google} · GET|PUT /api/auth/me · POST /api/auth/{dob,rename}
    POST /api/media · GET /api/media/:key · GET|POST /api/posts · GET|DELETE /api/posts/:id
    POST /api/posts/:id/{vote,react,comment} · POST /api/comments/:id/{vote,pin,delete} · POST /api/report
-   GET /api/admin/queue · POST /api/admin/:kind/:id · GET /api/users/:name
+   GET /api/admin/queue · POST /api/admin/:kind/:id · GET /api/admin/pics · GET|PUT|DELETE /api/admin/pic/:id (hand-made product pictures) · GET /api/users/:name
    GET /api/market/{portfolio,leaders} · POST /api/market/{buy,fade,sell,index,bond}
    GET /api/pic/:id       a product's picture (today's and past products only)
    Every 15 minutes the cron trigger moves prices (market.tick) and draws upcoming pictures (pics.warm).
@@ -89,6 +89,12 @@ async function route(req, env) {
   if ((x = path.match(/^\/api\/comments\/([\w-]{1,40})\/(vote|pin|delete)$/)) && m === "POST") return board.commentAction(req, env, x[1], x[2]);
   if (path === "/api/report" && m === "POST") return board.report(req, env);
   if (path === "/api/admin/queue" && m === "GET") return board.adminQueue(req, env);
+  if (path === "/api/admin/pics" && m === "GET") return pics.adminList(req, env);
+  if ((x = path.match(/^\/api\/admin\/pic\/([\w-]{1,40})$/))) {
+    if (m === "GET") return pics.adminGet(req, env, x[1]);
+    if (m === "PUT" || m === "POST") return pics.adminPut(req, env, x[1]);
+    if (m === "DELETE") return pics.adminDelete(req, env, x[1]);
+  }
   if ((x = path.match(/^\/api\/admin\/(\w{1,20})\/([\w-]{1,40})$/)) && m === "POST") return board.adminAction(req, env, x[1], x[2]);
   if ((x = path.match(/^\/api\/users\/([a-z0-9_]{3,20})$/)) && m === "GET") return board.user(req, env, x[1]);
   if (path.startsWith("/api/ai/")) {

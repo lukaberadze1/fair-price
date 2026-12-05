@@ -319,3 +319,8 @@ kbd{font:700 12px var(--mono);background:rgba(255,255,255,.14);border-radius:4px
 .stock .kicker{gap:12px;flex-wrap:wrap}
 .pic.photo{background:#ececec;overflow:hidden}.pic.photo img{width:100%;height:100%;object-fit:contain}
 .tag .name:first-of-type{margin-top:18px}
+.picday{margin-bottom:18px}
+.picrow{display:grid;grid-template-columns:120px 1fr;gap:14px;padding:12px 0;border-top:1px dashed var(--line)}
+.thumb{width:120px;height:120px;border-radius:10px;background:#ececec;display:grid;place-items:center;overflow:hidden;font-size:12px;color:var(--muted)}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.pinfo .prompt{margin:6px 0}.pbtn{display:flex;gap:8px;flex-wrap:wrap}.pbtn .btn{margin:0;display:inline-grid;place-items:center;cursor:pointer}

@@ -10,7 +10,7 @@ const REACTIONS = ["🔥", "😂", "🤯", "💀", "💸"];
 const TEMPLATES = {problem: "The problem", product: "Meet the product", how: "How it works", reviews: "Reviews", offer: "The offer", free: "Free slide"};
 const KINDS = {real: "Real product", concept: "Concept", joke: "Joke"};
 const SORTS = {daily: "Today", weekly: "This week", new: "New", market: "Market"};
-FP.navFor = {boards: "boards", p: "boards", new: "boards", wallet: "boards", u: "boards", me: "boards", admin: "boards"};
+FP.navFor = {boards: "boards", p: "boards", new: "boards", wallet: "boards", u: "boards", me: "boards", admin: "boards", pics: "boards"};
 
 let ME = null, CONFIG = null;
 const media = k => FP.API + "/api/media/" + encodeURIComponent(k);
@@ -409,7 +409,7 @@ route("me", async () => {
         <label class="check"><input type="checkbox" id="ad" ${adultOn ? "checked" : ""}> 18+ mode on</label>`
       : ME.dobSet ? `<p class="small dark">18+ mode is for people 18 and over.</p>`
       : `<p class="small dark">Enter your date of birth to unlock the 18+ boards. You can only set it once.</p><form id="df" class="trade"><input type="date" name="dob" required max="${new Date().toISOString().slice(0, 10)}"><button class="btn ghost dark">Confirm</button></form><p class="err" id="de"></p>`}</div>
-    <div class="card"><button class="btn ghost dark wide" id="out">Sign out</button>${ME.role === "admin" ? `<p class="small"><a href="#/admin">Review reports →</a></p>` : ""}</div></div></div>`;
+    <div class="card"><button class="btn ghost dark wide" id="out">Sign out</button>${ME.role === "admin" ? `<p class="small"><a href="#/admin">Review reports →</a> · <a href="#/pics">Product pictures →</a></p>` : ""}</div></div></div>`;
   let av = ME.avatar;
   document.querySelectorAll("[data-av]").forEach(b => b.onclick = () => { av = b.dataset.av; document.querySelectorAll("[data-av]").forEach(x => x.setAttribute("aria-pressed", String(x === b))); });
   const form = (id, path, get, method, err) => $(id).onsubmit = async e => { e.preventDefault(); $(err).textContent = "";
@@ -431,6 +431,38 @@ route("admin", async () => {
     <p class="h2">Comments</p>${r.comments.map(c => `<div class="card adm"><p>${esc(c.text)}</p><span class="small">@${esc(c.username)} · ${esc(c.status)}</span> ${["restore", "hide", "remove"].map(a => `<button class="btn ghost dark sm" data-k="comment" data-id="${esc(c.id)}" data-a="${a}">${a}</button>`).join("")}</div>`).join("") || `<p class="muted">No reported comments.</p>`}`;
   $("app").onclick = async e => { const b = e.target.closest("button[data-a]"); if (!b || location.hash !== "#/admin") return;
     try { await api(`/api/admin/${b.dataset.k}/${encodeURIComponent(b.dataset.id)}`, {action: b.dataset.a}); toast("Done"); FP.go(); } catch (x) { toast(x.message); } };
+});
+
+/* ---------------- product pictures (admin): copy a prompt, make the picture anywhere, upload it ---------------- */
+route("pics", async from => {
+  $("app").innerHTML = `<p class="muted">Loading…</p>`;
+  let r; try { r = await api("/api/admin/pics" + (from ? "?from=" + (+from) : "")); } catch (e) { FP.oops(e); return; }
+  const tok = store.get(TOKEN);
+  $("app").innerHTML = `<p class="h1">Product pictures</p>
+    <p class="lead">Copy a product's prompt, make the picture with any tool, and upload it here: it replaces the AI picture. Keep the same plain grey shop-photo look for real and fake products, so pictures never give the answer away.</p>
+    <div class="tabs">${r.days[0].day > 1 ? `<a href="#/pics/${Math.max(1, r.days[0].day - 7)}">← Earlier</a>` : ""}${r.days[r.days.length - 1].day < r.lastDay ? `<a href="#/pics/${r.days[r.days.length - 1].day + 1}">Later →</a>` : ""}</div>
+    ${r.days.map(d => `<div class="card picday"><p class="h2">#${d.day} · ${esc(d.date)}${d.day === r.today ? " · today" : d.day < r.today ? " · played" : ""}</p>
+      ${d.items.map(it => `<div class="picrow" data-id="${esc(it.id)}"><div class="thumb">${it.has ? `<img alt="" data-src="${esc(it.id)}">` : "<span>none yet</span>"}</div>
+        <div class="pinfo"><b>${esc(it.name)}</b> <span class="small">${it.has === "hand" ? "your picture" : it.has === "ai" ? "AI picture" : ""}</span>
+          <p class="small prompt">${esc(it.prompt || "")}</p>
+          <div class="pbtn"><button class="btn ghost dark sm" data-do="copy">Copy prompt</button>
+            <label class="btn go sm">Upload<input type="file" accept="image/png,image/jpeg,image/webp" hidden data-do="up"></label>
+            ${it.has ? `<button class="btn ghost dark sm" data-do="del">Remove</button>` : ""}</div></div></div>`).join("")}</div>`).join("")}`;
+  document.querySelectorAll("img[data-src]").forEach(async img => {
+    try { const res = await fetch(FP.API + "/api/admin/pic/" + img.dataset.src, {headers: {authorization: "Bearer " + tok}}); if (res.ok) img.src = URL.createObjectURL(await res.blob()); } catch {}
+  });
+  $("app").onclick = async e => {
+    const b = e.target.closest("[data-do]"); if (!b || !location.hash.startsWith("#/pics")) return;
+    const row = b.closest(".picrow"), id = row.dataset.id;
+    if (b.dataset.do === "copy") { navigator.clipboard?.writeText(row.querySelector(".prompt").textContent).then(() => toast("Prompt copied")); }
+    if (b.dataset.do === "del" && confirm("Remove this picture? The AI will draw a new one when it's needed.")) { try { await api("/api/admin/pic/" + id, undefined, "DELETE"); FP.go(); } catch (x) { toast(x.message); } }
+  };
+  $("app").onchange = async e => {
+    const f = e.target.files?.[0]; if (!f) return;
+    const id = e.target.closest(".picrow").dataset.id;
+    try { const fd = new FormData(); fd.append("file", await prepare(f), "pic"); await api("/api/admin/pic/" + id, fd, "PUT"); toast("Picture saved"); FP.go(); }
+    catch (x) { toast(x.message); }
+  };
 });
 
 loadMe();
