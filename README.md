@@ -4,7 +4,7 @@
 
 A daily browser game about strange products. Some of them you can really buy. Some were made up. You decide which, then name the price.
 
-It's a single HTML file with no build step, no server and no accounts. Open `index.html` in a browser and it runs.
+The page is a single HTML file with no build step, hosted on GitHub Pages. The products, answers and each player's daily attempt live on a small server (a Cloudflare Worker with a D1 database, in `worker/`), so the answers can't be read from the page source. No accounts.
 
 ---
 
@@ -29,7 +29,7 @@ Fair Price #5
 
 ✅/❌ = right or wrong call · 🟩 price points ≥ 80 · 🟨 ≥ 40 · 🟥 below 40.
 
-You get one go at today's game. If you refresh or close the page, the game continues where you left off, and the price timer keeps running while the page is closed. **Past days** can be replayed as practice; future days stay hidden. A product is never used on two days, so practising past days can't reveal a future answer. When every product has been used, the game shows a "restocking" screen until more are added; new products go at the end of `PRODUCTS` and are played in that order.
+You get one go at today's game, stored on the server. If you refresh or close the page, the game continues where you left off, and the price timer keeps running on the server's clock while the page is closed. **Past days** can be replayed as practice once they're over; future days stay on the server. A product is never used on two days, so practising past days can't reveal a future answer. When every product has been used, the game shows a "restocking" screen until more are added; new products go at the end of `PRODUCTS` in `worker/src/products.js` and are played in that order.
 
 ---
 
@@ -85,9 +85,9 @@ The random numbers are **seeded by the product id**, so everyone gets the same c
 
 ## Daily products
 
-- Day #1 is **1 December 2026**, counted in the player's local time zone.
+- Day #1 is **1 December 2026**. A new day starts at **midnight UTC**, so everyone in the world plays the same products.
 - The product list is shuffled once with a fixed seed. Day *n* takes the next 3 products in that order.
-- Scores are saved in the browser's `localStorage`, one entry per day. Today's game in progress is saved after every step (`fair-price-progress-<day>`).
+- Today's attempt is stored on the server, one row per product. The browser keeps only a random player id (`fair-price-player`) and a copy of finished scores for the Past days list.
 
 ---
 
@@ -120,7 +120,7 @@ GPS Socks · Cat Shoehorn · Roasting Smoke Detector · Sneaker Rear-View Mirror
 **Rejected while researching, because they turned out to exist:** deflating alarm pillow, candy phone case, personal space bubble, weighing doormat, elbow cup holder, "are you late" watch, music-playing tea mug, reading-reminder bookmark.
 
 ### Adding a product
-Products are the `PRODUCTS` array at the top of the script in `index.html`:
+Products are the `PRODUCTS` array in `worker/src/products.js` (the server's copy; players never download it). Redeploy the Worker after changing it:
 
 ```js
 // real
@@ -131,23 +131,60 @@ Products are the `PRODUCTS` array at the top of the script in `index.html`:
 
 - `id` must be unique and never change, because it seeds that product's crowd.
 - `base` is what the crowd thinks it costs. `fool` is the share of the crowd that says "real".
-- Adding or removing products changes which products land on which day.
+- Add new products at the end of the list. Removing or reordering any of the first 28 changes which products landed on past days.
 
 ---
 
 ## Files
 
 ```
-index.html   the whole game: products, crowd, scoring, interface
-README.md    this file
+index.html               the page: interface, timer, practice scoring
+worker/src/index.js      the API: today's products, one attempt per day, reveals
+worker/src/game.js       day order, the crowd, scoring
+worker/src/products.js   products and answers (server only)
+worker/schema.sql        the D1 tables
+worker/wrangler.toml     Worker settings
+README.md                this file
 ```
 
-To run it locally, open `index.html` in any browser. It's hosted with GitHub Pages straight from the `main` branch.
+The page is hosted with GitHub Pages straight from the `main` branch. The `API` constant near the top of the script in `index.html` points it at the Worker; `?api=<url>` in the address overrides it.
+
+### The server
+
+| Endpoint | What it does |
+|---|---|
+| `GET /api/today` | Today's products (name and description only) and, with the `X-Player` header, your progress so far |
+| `POST /api/player` | A new player id. Capped at 5 per network per day, so clearing the browser doesn't give endless tries |
+| `POST /api/call` `{day, idx, call}` | Real or fake, once per product, in order. Starts the 20-second price timer on the server's clock |
+| `POST /api/answer` `{day, idx, guess}` | Your price, once. Late answers (over 20 s plus 3 s for lag) count as no price. Returns that product's reveal only |
+| `GET /api/day/:n` | A finished day with every answer, for practice. Future days and today return 403 |
+
+**Run it locally** (needs Node 18+):
+
+```
+cd worker
+npm install
+npm run dev                  # creates the local database and serves the API on http://localhost:8787
+```
+
+Then serve the page from the repo root (`python3 -m http.server 8000`) and open http://localhost:8000. On localhost the page talks to the local API by itself.
+
+**Deploy** (needs a free Cloudflare account):
+
+```
+cd worker
+npx wrangler login
+npx wrangler d1 create fair-price               # copy the database_id it prints into wrangler.toml
+npx wrangler d1 execute fair-price --remote --file=schema.sql
+npx wrangler secret put IP_SALT                 # any long random string
+npx wrangler deploy                             # prints the Worker's URL
+```
+
+Put the printed URL in the `API` constant in `index.html`. If the page is served from anywhere other than `https://lukaberadze1.github.io`, add that origin to `ALLOWED_ORIGINS` in `wrangler.toml`.
 
 ## Roadmap
 
 - A small server to pool real players' guesses (the scripted crowd fades out as real players arrive)
-- Keep answers on the server, so they can't be read from the page source
 
 The full plan is in [ROADMAP.md](ROADMAP.md).
 - Private rooms where the crowd is your own group chat
