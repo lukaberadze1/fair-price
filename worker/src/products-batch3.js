@@ -1,4 +1,4 @@
-/* Catalog batch 3 (written as batch 2, renumbered because batch 2 went to the Mac deploy): 36 new products, written 2026-12-05. Same rules as products-batch1.js.
+/* Catalog batch 3 (written as batch 2, renumbered because batch 2 went to the Mac deploy): 34 new products (Hand-Crank Bread Slicer and Remote Control Cooler Truck removed: batch 2 already has them), written 2026-12-05. Same rules as products-batch1.js.
    Prices are the price shown on the store page without discount codes (1 USD = 160.7 JPY).
    "Sold out" notes mean: re-check the price and stock before the product's day. */
 export const BATCH3 = [
@@ -28,8 +28,6 @@ export const BATCH3 = [
   /* ---------------- real, Big Ticket ---------------- */
   {id:"laserband", big:true, real:true, name:"Laser Hair Growth Band", desc:"A rechargeable headband with 41 red lasers that you move across your scalp in six positions, three minutes a session, three times a week.", price:499.99, store:"Hammacher Schlemmer", link:"https://hammacher.com/deals/the-three-minute-laser-hair-growth-band-aoe", base:150, fool:.55, pic:["1f9d1-200d-1f9b2","1f526"], checked:"2026-12-05"},
   {id:"mahjong", big:true, real:true, name:"Self-Shuffling Mahjong Table", desc:"A folding mahjong table that shuffles and stacks the tiles under its surface while you play with a second set. Weighs about 205 pounds.", price:899.95, store:"Hammacher Schlemmer", link:"https://hammacher.com/deals/the-self-shuffling-folding-mahjong-table-vlu", base:400, fool:.55, pic:["1f004","1f3b2"], checked:"2026-12-05"},
-  {id:"breadslicer", big:true, real:true, name:"Hand-Crank Bread Slicer", desc:"A countertop slicer with a German serrated steel blade on a crank. Set the thickness up to 0.7 inches and it holds to the counter with suction cups.", price:299.99, store:"Sharper Image", link:"https://sharperimage.com/collections/all/products/classic-bread-slicer", base:80, fool:.6, pic:["1f35e","2699-fe0f"], checked:"2026-12-05"},
-  {id:"beertruck", big:true, real:true, name:"Remote Control Cooler Truck", desc:"A 32-inch remote control truck with a 30-quart cooler in its bed, Bluetooth speakers and headlights. Drives drinks to guests at up to 6 mph.", price:479.99, store:"Sharper Image", link:"https://sharperimage.com/collections/unique-items/products/rc-beer-truck-cooler", base:250, fool:.6, pic:["1f69a","1f37a"], checked:"2026-12-05"},
 
   /* ---------------- fake, everyday ---------------- */
   {id:"deflatepillow", real:false, name:"Deflating Alarm Pillow", desc:"An inflatable pillow that slowly lets its air out when your phone alarm goes off, so your head sinks to the mattress. Refills by USB pump at night.", base:45, fool:.45, pic:["1f6cf-fe0f","1f4a8"], checked:"2026-12-05"},
