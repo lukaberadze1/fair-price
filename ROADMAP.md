@@ -190,11 +190,11 @@ It uses the same product pool and the same humour. The best pitches go to the Pi
 | # | Work | Rough size |
 |---|---|---|
 | 1 | ~~Stage 0 fixes: remove "Play all", lock future days, save progress mid-game~~ (done 5 Dec 2026) | small |
-| 2 | Backend + real crowd + one attempt per day (answers on the server, one attempt per day and UTC days done 5 Dec 2026; real crowd still to do) | medium |
-| 3 | New rules: 5 products, confidence bet, slider, Big Ticket | medium |
-| 4 | Pictures for all products + new card design | medium (mostly content) |
-| 5 | The reveal animation, sound, vibration | medium |
-| 6 | Share card picture, streaks, stats, countdown | medium |
+| 2 | ~~Backend + real crowd + one attempt per day~~ (built 5 Dec 2026, waiting to deploy) | medium |
+| 3 | ~~New rules: 5 products, confidence bet, slider, Big Ticket~~ (built 5 Dec 2026) | medium |
+| 4 | Pictures for all products + new card design (placeholder: Fluent 3D emoji in one style, 5 Dec 2026; real photos still to do) | medium (mostly content) |
+| 5 | ~~The reveal animation, sound, vibration~~ (built 5 Dec 2026) | medium |
+| 6 | ~~Share card picture, streaks, stats, countdown~~ (built 5 Dec 2026; friend leagues still to do) | medium |
 | 7 | 300 products + admin page | large (ongoing) |
 | 8 | Friends test → launch | 2 to 3 weeks |
 | 9 | Pitch Party | large |
