@@ -1,6 +1,6 @@
 # Fair Price
 
-**Play it:** https://luka751.github.io/fair-price/
+**Play it:** https://playstopover.me/fair-price/
 
 A daily browser game about strange products. Some of them you can really buy. Some were made up. You decide which, then name the price.
 
