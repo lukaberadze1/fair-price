@@ -24,13 +24,19 @@ export const cents = x => Math.max(.01, Math.round(x * 100) / 100);
 function shuffle(a, seed) { const r = rng(hash(seed)); a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 /* ---------------- WHICH PRODUCTS ON WHICH DAY ----------------
-   Three pools, each shuffled once with a fixed seed: everyday real, everyday fake, Big Ticket (real or fake).
+   Three pools, shuffled batch by batch with fixed seeds: everyday real, everyday fake, Big Ticket (real or fake).
    Each day takes 4 everyday products and 1 Big Ticket, with 2 or 3 real products in all (seeded per day),
-   and walks through each pool in order so nothing repeats until a pool runs out. */
+   and walks through each pool in order. Nothing ever repeats. */
+/* Each batch of products is shuffled on its own and appended after the earlier batches, so adding a batch
+   never moves a product that an earlier day already uses (as long as no pool has run out and wrapped). */
+function pool(list, seed) {
+  const batches = [...new Set(list.map(p => p.batch || 0))].sort((a, b) => a - b);
+  return batches.flatMap(b => shuffle(list.filter(p => (p.batch || 0) === b), seed + (b ? "-" + b : "")));
+}
 const POOL = {
-  real: shuffle(PRODUCTS.filter(p => !p.big && p.real), "fp-real"),
-  fake: shuffle(PRODUCTS.filter(p => !p.big && !p.real), "fp-fake"),
-  big:  shuffle(PRODUCTS.filter(p => p.big), "fp-big"),
+  real: pool(PRODUCTS.filter(p => !p.big && p.real), "fp-real"),
+  fake: pool(PRODUCTS.filter(p => !p.big && !p.real), "fp-fake"),
+  big:  pool(PRODUCTS.filter(p => p.big), "fp-big"),
 };
 const plan = [null];   // plan[n] = {real, fake, big} offsets used before day n, filled in order
 function offsets(n) {
@@ -47,13 +53,25 @@ function mix(n) {
   const real = totalReal - (big.real ? 1 : 0);
   return {big, real, fake: PER_DAY - 1 - real};
 }
+/* Products never repeat: practising a past day must give nothing away about a future one. When a pool runs out,
+   the days after it have no products ("restocking") until the next batch is added, which only extends this. */
+export const LASTDAY = (() => {
+  let n = 1;
+  for (;;) {
+    const o = offsets(n + 1);
+    if (o.real > POOL.real.length || o.fake > POOL.fake.length || o.big > POOL.big.length) return n - 1;
+    n++;
+  }
+})();
 const cache = new Map();
+/* The day's 5 products, or null when there's nothing new left for that day. */
 export function dayProducts(n) {
+  if (!(n >= 1 && n <= LASTDAY)) return null;
   if (cache.has(n)) return cache.get(n);
   const o = offsets(n), m = mix(n);
   const every = [
-    ...Array.from({length: m.real}, (_, k) => POOL.real[(o.real + k) % POOL.real.length]),
-    ...Array.from({length: m.fake}, (_, k) => POOL.fake[(o.fake + k) % POOL.fake.length]),
+    ...Array.from({length: m.real}, (_, k) => POOL.real[o.real + k]),
+    ...Array.from({length: m.fake}, (_, k) => POOL.fake[o.fake + k]),
   ];
   const list = [...shuffle(every, "fp-order-" + n), m.big];
   if (cache.size > 64) cache.clear();
