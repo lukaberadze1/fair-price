@@ -6,7 +6,9 @@
    pic:   two Fluent 3D emoji (img/e/<code>.webp on the page): the main object and a small badge
    base:  what the crowd thinks it costs (seeds the bots)
    fool:  share of the bots that say "real"
-   big:   in the Big Ticket pool (the last product of each day, double points) */
+   big:   in the Big Ticket pool (the last product of each day, double points)
+   batch: which batch added it (none = 0). New batches are appended after the old ones, so days already
+          scheduled keep their products: never renumber a batch or remove a product that has been played. */
 import { BATCH1 } from "./products-batch1.js";
 
 export const PRODUCTS = [
@@ -78,5 +80,5 @@ export const PRODUCTS = [
   {id:"footstool", big:true, real:false, name:"Follow-Me Footstool", desc:"A motorised footstool that follows you from room to room and parks in front of your chair.", base:350, fool:.45, pic:["1f9b6","1f916"], checked:"2026-12-05"},
   {id:"dogwalkbot", big:true, real:false, name:"Dog-Walking Robot", desc:"A wheeled robot that takes your dog for a walk on a leash while you're at work.", base:900, fool:.4, pic:["1f415","1f916"], checked:"2026-12-05"},
   {id:"snoretent", big:true, real:false, name:"Snoring Tent", desc:"A soundproof tent that fits over one side of a double bed, so you can't hear a snoring partner.", base:300, fool:.5, pic:["26fa","1f634"], checked:"2026-12-05"},
-  ...BATCH1,
+  ...BATCH1.map(p => ({...p, batch: 1})),   // each new batch gets the next number, so it only fills days after the last one
 ];
