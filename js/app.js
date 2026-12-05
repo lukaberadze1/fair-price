@@ -143,7 +143,7 @@ function intro() {
   const R = S.rules;
   $("app").innerHTML = `<div class="stage">
     <div class="tagwrap"><div class="tag" style="--tilt:-2deg"><div class="kicker"><span>Fair Price #${S.day}</span><span>${esc(dayDate(S.day))}</span></div>
-      <p class="name">Real or fake? Then name the price.</p>
+      <p class="name">Name the price. Then: real or fake?</p>
       <p class="desc">${R.perDay} strange products. Some you can actually buy. Some we made up. The last one is the Big Ticket, worth double.</p></div></div>
     <div class="panel">
       <p class="q">How it works</p>

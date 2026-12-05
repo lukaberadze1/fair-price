@@ -1,7 +1,7 @@
 {
   "name": "Fair Price",
   "short_name": "Fair Price",
-  "description": "5 strange products a day. Real or fake? Then name the price.",
+  "description": "5 strange products a day. Name the price. Then: real or fake?",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
