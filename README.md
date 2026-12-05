@@ -106,6 +106,9 @@ worker/src/daily.js      today's game, one attempt per day, reveals, results, st
 worker/src/game.js       rules: day order, bots, crowd price, scoring, streaks, titles
 worker/src/products.js   products and answers (server only)
 worker/src/util.js       helpers: JSON, hashing, caching, rate limit
+worker/src/ai/           AI tools: routes and limits (index.js), providers, content filter, picture styles
+ai-studio.js             the AI Studio panel the post composer mounts (pitch, product photos, joke-app mockups)
+studio.html              a stand-alone page for trying the AI Studio
 worker/schema.sql        the D1 tables
 worker/wrangler.toml     Worker settings
 ```
@@ -139,12 +142,46 @@ npx wrangler login
 npx wrangler d1 create fair-price               # copy the database_id it prints into wrangler.toml
 npx wrangler d1 execute fair-price --remote --file=schema.sql
 npx wrangler secret put IP_SALT                 # any long random string
+# AI tools need nothing extra: the [ai] binding in wrangler.toml uses Workers AI on the same account.
 npx wrangler deploy                             # prints the Worker's URL
 ```
 
 Put the printed URL in the `API` constant at the top of `js/app.js` (`?api=<url>` in the address overrides it). The page origins allowed to call the API are `ALLOWED_ORIGINS` in `wrangler.toml`.
 
 **Custom domain** `fairprice.playstopover.me`: add a DNS record `CNAME fairprice → lukaberadze1.github.io`, then add a file named `CNAME` containing `fairprice.playstopover.me` to the repo root (or set it under Settings → Pages). Stopover on `playstopover.me` is not affected.
+
+## AI tools
+
+Players get an **AI Studio** while making a post (`ai-studio.js`; try it alone at `studio.html`):
+
+- **Pitch & slides.** Type a rough idea; the AI keeps the jokes, writes a name, tagline and a one-card pitch (280 characters, for the daily duel), and plans 3 to 8 slides. Each slide gets a picture in a matching style with one click. Slides are drawn as 1080×1350 hang-tag cards on the pegboard.
+- **Product photo.** Pick a style and say what the product is, or upload a photo of something you made and the AI restages it. Styles: white-background studio shot, in a home, outdoors, luxury ad, 90s TV shopping, crowdfunding hero, patent drawing, retail box; on 18+ boards also After Hours and joke-shop window.
+- **Joke app.** Describe a silly app and get a believable listing on **App Shelf**, our own parody store (no Apple or Google names, logos or layouts), drawn as a listing slide plus three phone screenshots. The words are drawn by the page, so they're always spelled right; the icon and screen art can be AI pictures.
+
+| Endpoint | What it does |
+|---|---|
+| `GET /api/ai/config` | Picture styles, tones, and how many AI uses this player has left today |
+| `POST /api/ai/pitch` `{name, pitch, price?, slides?, tone?, adult?}` | Polished pitch plus slide plan |
+| `POST /api/ai/app` `{idea, adult?}` | Parody app listing (text) |
+| `POST /api/ai/image` `{preset, subject, extra?, ref?, adult?}` | One picture as a `data:` URL. `ref` is your own photo, shrunk to 512 px by the page |
+
+**Where it runs.** By default everything runs on **Cloudflare Workers AI**, on the same Cloudflare account as the rest of the game, with no API key: Llama 3.3 70B writes the text, FLUX.2 [klein] 4B makes the pictures, and Llama Guard 3 filters everything. Workers AI gives 10,000 free "neurons" a day, which is roughly 60 to 80 AI actions a day across the whole game (a picture is about 105 neurons, a pitch polish about 200). On the $5/month Workers Paid plan, extra use costs $0.011 per 1,000 neurons, about $0.0012 a picture.
+
+**Optional upgrades,** each switched on with one secret and one setting in `wrangler.toml`. If an upgrade fails, the call falls back to Workers AI.
+
+| Upgrade | Secret | Setting | Cost |
+|---|---|---|---|
+| Claude writes the pitches | `npx wrangler secret put ANTHROPIC_API_KEY` | `AI_TEXT_PROVIDER = "claude"` (model in `CLAUDE_MODEL`) | Paid per use. Claude Opus 5.5: $4 / $20 per million tokens in/out. Claude Haiku 5.5 (`claude-haiku-5-5`): $0.10 / $0.50 |
+| Gemini writes the pitches | `npx wrangler secret put GEMINI_API_KEY` | `AI_TEXT_PROVIDER = "gemini"` | Free tier on Gemini 2.5 Flash-Lite (Google may use free-tier data to improve its products) |
+| Gemini makes the pictures | same `GEMINI_API_KEY` | `AI_IMAGE_PROVIDER = "gemini"` | Gemini 2.5 Flash Image: about $0.039 a picture, no free tier. Better at restyling photos and at text inside pictures |
+
+**Limits and safety.** Anyone can use the game, so every AI request:
+
+1. needs a player id, and counts against daily limits per player (`AI_TEXT_PER_DAY` = 12, `AI_IMAGES_PER_DAY` = 8), per network (`AI_IP_MULTIPLIER` = 3 players' worth) and for the whole game (`AI_DAILY_NEURONS` = 9,000, which keeps Workers AI free);
+2. goes through a word check and Llama Guard 3, both before the AI writes and again on what it wrote. Violence, crime, weapons, hate, self-harm, privacy, defamation and election content are always blocked. Sexual content is blocked except on 18+ boards, and nothing touching minors is ever allowed there. Every picture prompt also asks for no real brands, no real people and no nudity;
+3. counts filter hits: after `AI_STRIKES_PER_DAY` (5), that player's AI tools are off until midnight UTC.
+
+The picture styles live in `worker/src/ai/presets.js`; add one there and it shows up in the Studio.
 
 ## Roadmap
 

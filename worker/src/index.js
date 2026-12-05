@@ -8,9 +8,12 @@
    POST /api/answer       {day, idx, guess}       the price; returns the reveal for that product only
    GET  /api/day/:n       a past day with every answer, for practice (only once that day is over)
    GET  /api/me           streak, stats, title and history for this player
+   /api/ai/*              AI pitch, slide, picture and app-mockup tools (src/ai/index.js)
 */
 import * as daily from "./daily.js";
-import { HttpError, json, limit } from "./util.js";
+import { HttpError, json, limit, body } from "./util.js";
+import { dayNum } from "./game.js";
+import { aiRoute } from "./ai/index.js";
 
 export default {
   async fetch(req, env) {
@@ -47,5 +50,9 @@ async function route(req, env) {
   if (m === "GET" && path === "/api/me") return daily.me(req, env);
   const d = path.match(/^\/api\/day\/(\d{1,6})$/);
   if (m === "GET" && d) return daily.pastDay(req, env, +d[1]);
+  if (path.startsWith("/api/ai/")) {
+    const r = await aiRoute(req, env, path, {player: daily.player, json, HttpError, readBody: body, dayNum});
+    if (r) return r;
+  }
   throw new HttpError(404, "Not found");
 }

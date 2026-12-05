@@ -38,3 +38,14 @@ CREATE TABLE IF NOT EXISTS results (
   PRIMARY KEY (player, day)
 );
 CREATE INDEX IF NOT EXISTS results_day ON results (day, total);
+
+-- AI tool use per day. who = player id, "ip:<salted hash>" for a network, or "*" for the whole game.
+-- kind = text | image | strike (a request the content filter stopped).
+CREATE TABLE IF NOT EXISTS ai_usage (
+  day     INTEGER NOT NULL,
+  who     TEXT NOT NULL,
+  kind    TEXT NOT NULL,
+  n       INTEGER NOT NULL DEFAULT 0,
+  neurons INTEGER NOT NULL DEFAULT 0,   -- estimated Workers AI neurons (0 for Claude/Gemini)
+  PRIMARY KEY (day, who, kind)
+);
