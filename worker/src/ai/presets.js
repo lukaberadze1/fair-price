@@ -101,7 +101,8 @@ export function presetFor(id, adult) {
 }
 
 // What the page shows in its style picker.
+// template lets the page build the same prompt for the on-my-computer picture model.
 export function presetList(adult) {
   const all = {...IMAGE_PRESETS, ...(adult ? ADULT_PRESETS : {})};
-  return Object.entries(all).filter(([, v]) => !v.hidden).map(([id, v]) => ({id, label: v.label, hint: v.hint, adult: !!v.adult}));
+  return Object.entries(all).map(([id, v]) => ({id, label: v.label, hint: v.hint, adult: !!v.adult, hidden: !!v.hidden, template: v.prompt("{subject}")}));
 }

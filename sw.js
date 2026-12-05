@@ -3,8 +3,9 @@
 const SHELL = "fp-shell-v1", DATA = "fp-data-v1";
 const FILES = ["./", "index.html", "css/app.css", "js/app.js", "js/board.js", "manifest.webmanifest", "img/icon-192.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES))); self.skipWaiting(); });
+// Only our own old caches are removed: the AI models players download (several GB) live in other caches.
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => ![SHELL, DATA].includes(k)).map(k => caches.delete(k)))));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("fp-") && ![SHELL, DATA].includes(k)).map(k => caches.delete(k)))));
   self.clients.claim();
 });
 self.addEventListener("fetch", e => {

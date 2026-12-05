@@ -46,8 +46,13 @@ const CSS = `
 .fps .mini.y{background:var(--accent);color:#141414;border-color:#141414}
 .fps .out{margin-top:16px;padding-top:14px;border-top:2px dashed var(--line)}
 .fps .out h3{font:22px/1.15 "Archivo Black",sans-serif;margin:0 0 4px}
-.fps .left{float:right;font-size:13px;color:var(--muted)}
+.fps .left{float:right;font-size:13px;color:var(--muted);margin-top:10px}
 .fps .thumb{width:72px;height:72px;object-fit:cover;border-radius:10px;border:2px solid var(--line);vertical-align:middle;margin-left:8px}
+.fps .engine{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px;margin:0 0 14px}
+.fps .engine .chip{max-width:none}.fps .chip[disabled]{opacity:.55;cursor:not-allowed}
+.fps .prog{position:relative;height:28px;border-radius:999px;border:2px solid var(--line);overflow:hidden;margin:0 0 12px}
+.fps .prog i{position:absolute;inset:0 auto 0 0;background:var(--accent);opacity:.6;transition:width .3s}
+.fps .prog span{position:relative;display:block;text-align:center;font:700 13px/24px Archivo,sans-serif}
 .fps .busy{display:inline-block;width:16px;height:16px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;animation:fpsspin .8s linear infinite;vertical-align:-3px;margin-right:6px}
 @keyframes fpsspin{to{transform:rotate(1turn)}}
 `;
@@ -62,7 +67,12 @@ export function mountStudio(root, opts) {
   }
   root.classList.add("fps");
   root.classList.toggle("adult", !!o.adult);
-  const S = {tab: "pitch", presets: [], tones: [], left: null, style: "studio", ref: null, pitch: null, app: null, busy: false};
+  const S = {tab: "pitch", presets: [], tones: [], left: null, style: "studio", ref: null, pitch: null, app: null, busy: false,
+    engine: lsGet(ENGINE) === "local" ? "local" : "server", local: null, prog: null};
+  const here = path => new URL(path, import.meta.url).href;
+  let L = null, P = null;   // ai-local.js and js/ai-prompts.js, loaded only when "my computer" is picked
+  async function localMods() { [L, P] = await Promise.all([L || import(here("./ai-local.js")), P || import(here("./js/ai-prompts.js"))]); }
+  const onProg = (pct, msg) => { S.prog = {pct, msg}; const b = root.querySelector(".prog"); if (b) { b.querySelector("i").style.width = Math.round(pct * 100) + "%"; b.querySelector("span").textContent = msg; } else draw(); };
 
   async function call(path, body) {
     if (FP?.api && !o.api) {
@@ -84,15 +94,26 @@ export function mountStudio(root, opts) {
   async function load() {
     try {
       const c = await call(`/api/ai/config${o.adult ? "?adult=1" : ""}`);
-      S.presets = c.presets; S.tones = c.tones; S.left = c.remaining;
+      S.presets = c.presets; S.tones = c.tones; S.left = c.remaining; S.suffix = c.suffix || "";
     } catch (e) { S.loadErr = e.message; }
+    await localMods().then(() => L.detectLocal()).then(r => { S.local = r; }).catch(() => { S.local = {ok: false, why: "Couldn't load the local AI."}; });
+    if (S.engine === "local" && !S.local?.ok) S.engine = "server";
     draw();
   }
 
-  const leftText = () => S.left ? `${S.left.text} writing · ${S.left.image} pictures left today` : "";
+  const leftText = () => S.engine === "local" ? "On your computer · no limits" : S.left ? `${S.left.text} writing · ${S.left.image} pictures left today` : "";
+  function engineBar() {
+    const lo = S.local, size = L ? `${L.LOCAL_SIZES.text} GB for writing, ${L.LOCAL_SIZES.image} GB for pictures` : "a few GB";
+    return `<div class="engine" role="radiogroup" aria-label="Where the AI runs">
+      <button class="chip" role="radio" aria-pressed="${S.engine === "server"}" aria-checked="${S.engine === "server"}" data-engine="server"><b>Fair Price AI</b><span>Works on any device · a few uses a day</span></button>
+      <button class="chip" role="radio" aria-pressed="${S.engine === "local"}" aria-checked="${S.engine === "local"}" data-engine="local" ${lo?.ok ? "" : "disabled"}><b>My computer (free, unlimited)</b><span>${lo?.ok ? `Gemma + SD-Turbo in your browser · downloads ${esc(size)} once` : esc(lo?.why || "Checking…")}</span></button>
+    </div>${S.engine === "local" && lo?.weak ? `<p class="small">${esc(lo.why)}</p>` : ""}
+    ${S.prog && S.busy ? `<div class="prog"><i style="width:${Math.round(S.prog.pct * 100)}%"></i><span>${esc(S.prog.msg)}</span></div>` : ""}`;
+  }
 
   function draw() {
     root.innerHTML = `<div class="box">
+      ${engineBar()}
       <span class="left">${esc(leftText())}</span>
       <div class="tabs" role="tablist">
         ${[["pitch", "Pitch & slides"], ["photo", "Product photo"], ["app", "Joke app"]].map(([k, l]) =>
@@ -102,6 +123,7 @@ export function mountStudio(root, opts) {
       <div id="fps-body">${S.tab === "pitch" ? pitchForm() : S.tab === "photo" ? photoForm() : appForm()}</div>
     </div>`;
     root.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { S.tab = b.dataset.tab; draw(); });
+    root.querySelectorAll("[data-engine]").forEach(b => b.onclick = () => { if (S.busy) return; keep(); S.engine = b.dataset.engine; lsSet(ENGINE, S.engine); S.err = ""; draw(); });
     wire();
   }
 
@@ -135,13 +157,13 @@ export function mountStudio(root, opts) {
   function photoForm() {
     return `<p class="small">Pick a style and say what the product is. Add a photo of something you made and the AI restages it.</p>
       <label>Style</label>
-      <div class="chips">${S.presets.map(p => `<button class="chip" aria-pressed="${S.style === p.id}" data-style="${p.id}"><b>${esc(p.label)}</b><span>${esc(p.hint)}</span></button>`).join("")}</div>
+      <div class="chips">${S.presets.filter(p => !p.hidden).map(p => `<button class="chip" aria-pressed="${S.style === p.id}" data-style="${p.id}"><b>${esc(p.label)}</b><span>${esc(p.hint)}</span></button>`).join("")}</div>
       <label for="fps-subj">What is it?</label>
       <input id="fps-subj" maxlength="300" value="${esc(S.f?.subj)}" placeholder="a solar-powered umbrella for indoor use">
       <label for="fps-extra">Anything else? <span class="small">(optional)</span></label>
       <input id="fps-extra" maxlength="200" value="${esc(S.f?.extra)}" placeholder="pastel colours, seen from above">
-      <label for="fps-file">Your own photo <span class="small">(optional)</span></label>
-      <input id="fps-file" type="file" accept="image/png,image/jpeg,image/webp">${S.ref ? `<img class="thumb" src="${S.ref}" alt="Your photo">` : ""}
+      ${S.engine === "local" ? `<p class="small">Restaging your own photo needs Fair Price AI. On your computer, pictures are made from the description (512×512).</p>` : `<label for="fps-file">Your own photo <span class="small">(optional)</span></label>
+      <input id="fps-file" type="file" accept="image/png,image/jpeg,image/webp">${S.ref ? `<img class="thumb" src="${S.ref}" alt="Your photo">` : ""}`}
       <br><button class="go" id="fps-run">${S.busy ? '<i class="busy"></i>Shooting…' : "Make picture"}</button>
       <p class="err" id="fps-err">${esc(S.err)}</p>
       <div class="grid">${(S.shots || []).map((s, i) => `<div class="card"><img src="${s.src}" alt="${esc(s.alt)}">
@@ -169,16 +191,16 @@ export function mountStudio(root, opts) {
   }
   async function busy(fn) {
     if (S.busy) return;
-    keep(); S.busy = true; S.err = ""; draw();
+    keep(); S.busy = true; S.err = ""; S.prog = null; draw();
     try { await fn(); } catch (e) { S.err = e.message; }
-    S.busy = false; draw();
+    S.busy = false; S.prog = null; draw();
   }
 
   function wire() {
     const run = root.querySelector("#fps-run");
     if (S.tab === "pitch") {
       run.onclick = () => busy(async () => {
-        const p = await call("/api/ai/pitch", {name: S.f.name, price: S.f.price, pitch: S.f.pitch, tone: S.f.tone, slides: +S.f.n});
+        const p = await doPitch({name: S.f.name, price: S.f.price, pitch: S.f.pitch, tone: S.f.tone, slides: +S.f.n});
         S.pitch = {...p, price: S.f.price};
       });
       if (S.pitch) {
@@ -194,21 +216,22 @@ export function mountStudio(root, opts) {
       }
     } else if (S.tab === "photo") {
       root.querySelectorAll("[data-style]").forEach(b => b.onclick = () => { keep(); S.style = b.dataset.style; draw(); });
-      root.querySelector("#fps-file").onchange = async e => { keep(); const f = e.target.files[0]; S.ref = f ? await shrink(f, 500) : null; draw(); };
+      const file = root.querySelector("#fps-file");
+      if (file) file.onchange = async e => { keep(); const f = e.target.files[0]; S.ref = f ? await shrink(f, 500) : null; draw(); };
       run.onclick = () => busy(async () => {
-        const r = await call("/api/ai/image", {preset: S.style, subject: S.f.subj, extra: S.f.extra, ref: S.ref});
-        (S.shots ||= []).unshift({src: r.image, alt: S.f.subj || "Your product"});
+        const src = await doImage(S.style, S.f.subj, S.f.extra, S.engine === "local" ? null : S.ref);
+        (S.shots ||= []).unshift({src, alt: S.f.subj || "Your product"});
       });
       root.querySelectorAll("[data-useimg]").forEach(b => b.onclick = () => o.onUse({type: "image", src: S.shots[+b.dataset.useimg].src}));
     } else {
-      run.onclick = () => busy(async () => { S.app = await call("/api/ai/app", {idea: S.f.idea}); S.app.art = {}; });
+      run.onclick = () => busy(async () => { S.app = await doApp(S.f.idea); S.app.art = {}; });
       if (S.app) {
         paintApp();
         root.querySelector("#fps-apppics").onclick = () => busy(async () => {
           const a = S.app;
-          a.art.icon = await loadImg((await call("/api/ai/image", {preset: "app_icon", subject: `${a.name}: ${a.icon}`})).image);
+          a.art.icon = await loadImg(await doImage("app_icon", `${a.name}: ${a.icon}`));
           for (let i = 0; i < a.screens.length; i++)
-            a.art[i] = await loadImg((await call("/api/ai/image", {preset: "app_screen", subject: `${a.name}, screen showing ${a.screens[i].picture}`})).image);
+            a.art[i] = await loadImg(await doImage("app_screen", `${a.name}, screen showing ${a.screens[i].picture}`));
         });
         root.querySelectorAll("[data-useapp]").forEach(b => b.onclick = () => o.onUse({type: "slide", src: canvasOf("app", b.dataset.useapp).toDataURL("image/png"), title: S.app.name}));
         root.querySelectorAll("[data-dlapp]").forEach(b => b.onclick = () => download(canvasOf("app", b.dataset.dlapp), `${S.app.name || "app"}-${b.dataset.dlapp}.png`));
@@ -218,8 +241,53 @@ export function mountStudio(root, opts) {
 
   async function slidePic(i) {
     const s = S.pitch.slides[i];
-    const r = await call("/api/ai/image", {preset: s.style, subject: `${S.pitch.name}: ${s.picture}`});
-    s.img = await loadImg(r.image);
+    s.img = await loadImg(await doImage(s.style, `${S.pitch.name}: ${s.picture}`));
+  }
+
+  /* ---------- one front door for both engines ---------- */
+  async function localGuard(text) {
+    await localMods();
+    const why = P.wordCheck(text, !!o.adult);
+    if (why) throw new Error(why);
+  }
+  async function doPitch(b) {
+    if (S.engine !== "local") return call("/api/ai/pitch", b);
+    await localGuard(`${b.name}\n${b.pitch}`);
+    const n = Math.min(8, Math.max(3, b.slides || 5)), tone = P.TONES.includes(b.tone) ? b.tone : "shopping-channel";
+    const d = await L.localText({system: P.pitchSystem(tone, n, !!o.adult) + "\n" + P.PITCH_SHAPE, user: P.pitchUser(b.name, b.price, b.pitch), maxTokens: 1200, onProgress: onProg});
+    const c = (v, m) => String(v ?? "").trim().slice(0, m);
+    const out = {name: c(d.name, 60), tagline: c(d.tagline, 120), pitch: c(d.pitch, 400),
+      slides: (Array.isArray(d.slides) ? d.slides : []).slice(0, n).map(x => ({title: c(x.title, 80), body: c(x.body, 300), picture: c(x.picture, 300), style: P.STYLES.includes(x.style) ? x.style : "studio"}))};
+    if (!out.slides.length) throw new Error("Gemma didn't plan any slides. Try again.");
+    await localGuard([out.name, out.tagline, out.pitch, ...out.slides.map(x => x.title + " " + x.body)].join("\n"));
+    return out;
+  }
+  async function doApp(idea) {
+    if (S.engine !== "local") return call("/api/ai/app", {idea});
+    await localGuard(idea);
+    const d = await L.localText({system: P.appSystem(!!o.adult) + "\n" + P.APP_SHAPE, user: `App idea: ${idea}`, maxTokens: 900, onProgress: onProg});
+    const c = (v, m) => String(v ?? "").trim().slice(0, m), hex = x => /^#[0-9a-f]{6}$/i.test(x) ? x : null;
+    const a = {
+      name: c(d.name, 30) || "Untitled", developer: c(d.developer, 40), subtitle: c(d.subtitle, 40), category: c(d.category, 24) || "Lifestyle",
+      age: o.adult ? "17+" : (["4+", "9+", "12+", "17+"].includes(d.age) ? d.age : "12+"),
+      rating: Math.min(5, Math.max(1, Math.round((+d.rating || 4.6) * 10) / 10)), ratings: c(d.ratings, 10) || "1.2K", price: c(d.price, 10) || "Free",
+      colors: (Array.isArray(d.colors) ? d.colors.map(hex).filter(Boolean) : []).concat(o.adult ? ["#FF2D3D", "#0B0B0D"] : ["#2343D9", "#FFD21F"]).slice(0, 2),
+      icon: c(d.icon, 120),
+      screens: (Array.isArray(d.screens) ? d.screens : []).slice(0, 3).map(x => ({headline: c(x.headline, 60), picture: c(x.picture, 300)})),
+      reviews: (Array.isArray(d.reviews) ? d.reviews : []).slice(0, 2).map(v => ({user: c(v.user, 24), stars: Math.min(5, Math.max(1, Math.round(+v.stars || 5))), title: c(v.title, 50), text: c(v.text, 240)})),
+      whatsNew: c(d.whatsNew, 160),
+    };
+    while (a.screens.length < 3) a.screens.push({headline: a.subtitle || a.name, picture: a.icon});
+    await localGuard([a.name, a.subtitle, a.whatsNew, ...a.screens.map(x => x.headline), ...a.reviews.map(v => v.title + " " + v.text)].join("\n"));
+    return a;
+  }
+  // Returns a data: URL.
+  async function doImage(preset, subject, extra = "", ref = null) {
+    if (S.engine !== "local") return (await call("/api/ai/image", {preset, subject, extra, ref})).image;
+    await localGuard(`${subject}\n${extra}`);
+    const p = S.presets.find(x => x.id === preset) || S.presets.find(x => x.id === "studio");
+    const prompt = [p ? p.template.replace("{subject}", subject) : subject, extra, S.suffix].filter(Boolean).join(" ");
+    return L.localImage({prompt, onProgress: onProg});
   }
   const canvasOf = (kind, k) => root.querySelector(`canvas[data-${kind}="${k}"]`);
 
@@ -342,6 +410,9 @@ export function mountStudio(root, opts) {
 }
 
 /* ---------- small helpers ---------- */
+const ENGINE = "fair-price-ai-engine";
+function lsGet(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
 function loadImg(src) { return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("Couldn't load the picture")); i.src = src; }); }
 // The image model takes reference photos under 512x512, so photos are shrunk in the browser before upload.
 async function shrink(file, max) {
