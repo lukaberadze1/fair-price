@@ -29,7 +29,7 @@ Fair Price #5
 
 ✅/❌ = right or wrong call · 🟩 price points ≥ 80 · 🟨 ≥ 40 · 🟥 below 40.
 
-You get one go at today's game. If you refresh or close the page, the game continues where you left off, and the price timer keeps running while the page is closed. **Past days** can be replayed as practice; future days stay hidden.
+You get one go at today's game. If you refresh or close the page, the game continues where you left off, and the price timer keeps running while the page is closed. **Past days** can be replayed as practice; future days stay hidden. A product is never used on two days, so practising past days can't reveal a future answer. When every product has been used, the game shows a "restocking" screen until more are added; new products go at the end of `PRODUCTS` and are played in that order.
 
 ---
 

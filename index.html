@@ -141,9 +141,17 @@ function rng(seed) { let a = seed; return () => { a |= 0; a = a + 0x6D2B79F5 | 0
 function gauss(r) { let u = 0; while (!u) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); }
 const cents = x => Math.max(.01, Math.round(x * 100) / 100);
 
-const ORDER = (() => { const r = rng(hash("fair-price-pool")); const a = PRODUCTS.map((_, i) => i);
-  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; })();
-const dayProducts = n => [0, 1, 2].map(k => PRODUCTS[ORDER[((n - 1) * 3 + k) % PRODUCTS.length]]);
+/* The order products are played in. The first 28 keep the shuffle they launched with, so days already played don't change.
+   Products added later are played in the order they're added to PRODUCTS. Products never repeat: once a product has been
+   on a past day, it can't come back on a future day, so practising past days gives nothing away. */
+const FIRST = 28;
+const ORDER = (() => { const r = rng(hash("fair-price-pool")); const a = PRODUCTS.slice(0, FIRST).map((_, i) => i);
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  for (let i = FIRST; i < PRODUCTS.length; i++) a.push(i);
+  return a; })();
+const PER_DAY = 3;
+const LASTDAY = Math.floor(ORDER.length / PER_DAY);   // the last day with a full set of new products
+const dayProducts = n => n >= 1 && n <= LASTDAY ? Array.from({length: PER_DAY}, (_, k) => PRODUCTS[ORDER[(n - 1) * PER_DAY + k]]) : null;
 
 /* ---------------- THE CROWD: 30 scripted players per product ---------------- */
 const NICE = [1,2,3,4.99,5,7.99,9.99,10,12,14.99,15,19.99,20,24.99,25,29.99,30,39.99,40,49.99,50,75,79.99,99,99.99,100,149,150,199,200,249,250,299,300,499,500,999,1000];
@@ -201,7 +209,7 @@ function start(n) {
   G = {n, prods: dayProducts(n), i: 0, calls: [], guesses: [], pts: [], t0: null, practice: n !== TODAY};
   showCall();
 }
-function pips() { return `<div class="bar">${G.prods.length > 5 ? `<span>${G.i + 1} / ${G.prods.length}</span>` : `<div class="pips">${G.prods.map((_, k) => `<i class="${k <= G.i ? "on" : ""}"></i>`).join("")}</div>`}<span>${G.n === 0 ? "All products · " : G.practice ? "Practice · day #" + G.n + " · " : ""}Score ${G.pts.reduce((a, b) => a + b.total, 0)}</span></div>`; }
+function pips() { return `<div class="bar">${G.prods.length > 5 ? `<span>${G.i + 1} / ${G.prods.length}</span>` : `<div class="pips">${G.prods.map((_, k) => `<i class="${k <= G.i ? "on" : ""}"></i>`).join("")}</div>`}<span>${G.practice ? "Practice · day #" + G.n + " · " : ""}Score ${G.pts.reduce((a, b) => a + b.total, 0)}</span></div>`; }
 function tag(p, extra = "", stamp = "") {
   return `<div class="tag">${stamp}<div class="kicker">Product ${G.i + 1} of ${G.prods.length}</div><div class="name">${esc(p.name)}</div><p class="desc">${esc(p.desc)}</p>${extra}</div>`;
 }
@@ -302,7 +310,7 @@ function showEnd(n, r, practice, prods = dayProducts(n)) {
 function archive() {
   clearInterval(timer);
   const days = [];
-  for (let n = TODAY; n >= 1; n--) days.push(n);
+  for (let n = Math.min(TODAY, LASTDAY); n >= 1; n--) days.push(n);
   $("app").innerHTML = `<p class="q">Past days</p><p class="hint">Practice as much as you like. Only today counts.</p>
     <div class="days">${days.map(n => { const r = load(n); return `<button data-n="${n}"><span>#${n} · ${esc(dayDate(n))}${n === TODAY ? " · today" : ""}</span><small>${r ? r.total + " pts" : n === TODAY && loadProg(n) ? "in progress" : "not played"}</small></button>`; }).join("")}</div>
     <br><button class="link" id="back">Back</button>`;
@@ -323,6 +331,13 @@ function home() {
   clearInterval(timer);
   const r = load(TODAY);
   if (r) { showEnd(TODAY, r, false); return; }
+  if (!dayProducts(TODAY)) {
+    $("app").innerHTML = `<div class="tag"><div class="kicker">Today · #${TODAY}</div><div class="name">We're restocking the shelves.</div>
+      <p class="desc">There are no new products today. Come back soon for a new game.</p></div>
+      <button class="link" id="arc">Practice on past days</button>`;
+    $("arc").onclick = archive;
+    return;
+  }
   $("app").innerHTML = `<div class="tag"><div class="kicker">Today · #${TODAY}</div><div class="name">Real or fake? Then name the price.</div>
     <p class="desc">Three strange products. Some you can actually buy. Some we made up.</p></div>
     <ol class="rules">
