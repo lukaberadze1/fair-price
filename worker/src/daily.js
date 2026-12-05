@@ -1,5 +1,5 @@
 /* The daily game: today's products, one attempt per player per day, reveals, results, streaks and stats. */
-import { dayNum, dayDate, dayEnds, dayProducts, publicProduct, reveal, score, crowd, botTotals, botWeight, percentile,
+import { dayNum, dayDate, dayEnds, dayProducts, LASTDAY, publicProduct, reveal, score, crowd, botTotals, botWeight, percentile,
   streak, stats, isBig, cents, LIMIT, GRACE, MIN_MS, PER_DAY, MAXPRICE, CALL, BIG_X, MAX_DAY } from "./game.js";
 import { HttpError, json, body, sha, randomId, ip, cached } from "./util.js";
 
@@ -81,9 +81,11 @@ async function progress(env, day, rs) {
 }
 export async function today(req, env) {
   const day = dayNum(), id = await player(req, env, false);
-  const out = {day, date: dayDate(day), now: Date.now(), ends: dayEnds(day), rules: RULES,
-    products: dayProducts(day).map(publicProduct), player: id};
-  if (id) {
+  const prods = dayProducts(day);
+  const out = {day, date: dayDate(day), now: Date.now(), ends: dayEnds(day), rules: RULES, lastDay: LASTDAY,
+    products: prods && prods.map(publicProduct), player: id};
+  if (!prods) out.restocking = true;   // every product has been played: no game until new ones are added
+  if (id && prods) {
     Object.assign(out, await progress(env, day, await rows(env, id, day)));
     out.streak = await streakFor(env, id, day);
   }
@@ -94,6 +96,7 @@ export async function today(req, env) {
 function checkStep(b) {
   const day = dayNum();
   if (b.day !== day) throw new HttpError(409, "That day is over. Reload for today's products.");
+  if (!dayProducts(day)) throw new HttpError(409, "No products today: we're restocking.");
   if (!Number.isInteger(b.idx) || b.idx < 0 || b.idx >= PER_DAY) throw new HttpError(400, "Bad product number");
   return day;
 }
@@ -144,7 +147,7 @@ export async function answer(req, env) {
 
 /* ---------------- past days (practice) ---------------- */
 export async function pastDay(req, env, n) {
-  if (n < 1 || n >= dayNum()) throw new HttpError(403, "That day isn't over yet");
+  if (n < 1 || n >= dayNum() || n > LASTDAY) throw new HttpError(403, "That day isn't over yet");
   const prods = dayProducts(n), Cs = await dayCrowds(env, n);
   return new Response(JSON.stringify({day: n, date: dayDate(n), rules: RULES,
     reveals: prods.map((p, k) => reveal(p, k, Cs[k]))}),

@@ -124,11 +124,21 @@ function showStreak(st) {
 ROUTES.today = async () => {
   $("app").innerHTML = `<p class="muted">Loading today's products…</p>`;
   try { await loadToday(); } catch (e) { oops(e); return; }
+  if (S.restocking) { restocking(); return; }
   if (S.result) { showEnd(); return; }
   const started = (S.steps || []).some(Boolean);
   if (started) { startToday(); return; }
   intro();
 };
+function restocking() {
+  $("app").innerHTML = `<div class="stage"><div class="tagwrap"><div class="tag" style="--tilt:-2deg">
+    <div class="kicker"><span>Fair Price #${S.day}</span><span>${esc(dayDate(S.day))}</span></div>
+    <p class="h1">We're restocking the shelves.</p>
+    <p class="desc">You've seen every product we have. New ones are on the way; until then, practise any past day.</p></div></div>
+    <div class="panel"><a class="btn go wide" href="#/practice" style="display:grid;place-items:center;text-decoration:none">Practise past days</a>
+    <p class="muted" style="margin:18px 0 0">Next check in</p><p class="count" id="cd"></p></div></div>`;
+  countdown();
+}
 function intro() {
   const R = S.rules;
   $("app").innerHTML = `<div class="stage">
@@ -528,7 +538,7 @@ async function shareImage(r, reveals, text) {
 ROUTES.practice = async n => {
   if (n) { startPractice(+n); return; }
   if (!S) { try { await loadToday(); } catch (e) { oops(e); return; } }
-  const days = []; for (let d = S.day - 1; d >= 1; d--) days.push(d);
+  const days = []; for (let d = Math.min(S.day - 1, S.lastDay || Infinity); d >= 1; d--) days.push(d);
   $("app").innerHTML = `<p class="h1">Practice</p><p class="lead">Every finished day, with the final crowd. Play as often as you like; only today counts.</p>
     ${days.length ? `<div class="days">${days.map(d => { const r = store.get("fair-price-day-" + d); return `<button data-n="${d}"><b>#${d}</b><small>${esc(dayDate(d))} · ${r ? r.total + " pts" : "not played"}</small></button>`; }).join("")}</div>` : `<p class="muted">No finished days yet. Come back tomorrow.</p>`}`;
   document.querySelectorAll(".days button").forEach(b => b.onclick = () => { location.hash = "#/practice/" + b.dataset.n; });
