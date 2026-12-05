@@ -7,6 +7,8 @@
    base:  what the crowd thinks it costs (seeds the bots)
    fool:  share of the bots that say "real"
    big:   in the Big Ticket pool (the last product of each day, double points) */
+import { BATCH1 } from "./products-batch1.js";
+
 export const PRODUCTS = [
   /* ---------------- real, everyday ---------------- */
   {id:"banana", real:true, name:"Banana Slicer", desc:"A yellow plastic comb that slices a whole banana into even rounds in one press.", price:8.95, store:"Target", link:"https://www.target.com/p/hutzler-571-banana-slicer-yellow/-/A-91030921", base:7, fool:.45, pic:["1f34c","1f52a"], checked:"2026-12-05"},
@@ -76,4 +78,5 @@ export const PRODUCTS = [
   {id:"footstool", big:true, real:false, name:"Follow-Me Footstool", desc:"A motorised footstool that follows you from room to room and parks in front of your chair.", base:350, fool:.45, pic:["1f9b6","1f916"], checked:"2026-12-05"},
   {id:"dogwalkbot", big:true, real:false, name:"Dog-Walking Robot", desc:"A wheeled robot that takes your dog for a walk on a leash while you're at work.", base:900, fool:.4, pic:["1f415","1f916"], checked:"2026-12-05"},
   {id:"snoretent", big:true, real:false, name:"Snoring Tent", desc:"A soundproof tent that fits over one side of a double bed, so you can't hear a snoring partner.", base:300, fool:.5, pic:["26fa","1f634"], checked:"2026-12-05"},
+  ...BATCH1,
 ];
